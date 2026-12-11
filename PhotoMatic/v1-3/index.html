@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8B0000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="author" content="@sistemasnodo">
+    <title>PhotoMatic - Alfombra Roja | @sistemasnodo</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        carpetDark: '#8B0000',
+                        carpetCrimson: '#DC143C',
+                        luxuryGold: '#D4AF37',
+                        brightGold: '#FFD700',
+                        deepBlack: '#0A0A0A',
+                        panelBlack: '#1A1A1A',
+                        creamWhite: '#FFF8DC'
+                    },
+                    fontFamily: {
+                        cinema: ['Cinzel', 'serif'],
+                        sans: ['Montserrat', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+
+    <style>
+        body {
+            background-color: #0A0A0A;
+            color: #FFF8DC;
+            font-family: 'Montserrat', sans-serif;
+            overscroll-behavior-y: contain;
+        }
+
+        .gold-border {
+            border: 1px solid #D4AF37;
+            box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
+        }
+
+        .btn-gold-3d {
+            background: linear-gradient(135deg, #FFD700 0%, #D4AF37 50%, #B8860B 100%);
+            color: #0A0A0A;
+            box-shadow: 0 4px 0 #7A5901, 0 0 25px rgba(255, 215, 0, 0.45);
+            transition: all 0.15s ease;
+        }
+
+        .btn-gold-3d:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #7A5901, 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-gold-3d:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .red-carpet-header {
+            background: linear-gradient(180deg, rgba(139, 0, 0, 0.94) 0%, rgba(10, 10, 10, 0.9) 100%);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.5);
+        }
+
+        .mirror-video {
+            transform: scaleX(-1);
+        }
+
+        @keyframes cameraFlash {
+            0% { opacity: 0.98; }
+            100% { opacity: 0; }
+        }
+        .animate-flash {
+            animation: cameraFlash 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes popScale {
+            0% { transform: scale(0.5); opacity: 0; }
+            40% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-countdown {
+            animation: popScale 0.4s ease-out forwards;
+        }
+
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="h-dvh w-screen overflow-hidden flex flex-col select-none" x-data="photoMaticApp()" x-init="init()">
+
+    <div x-show="flashing"
+         x-cloak
+         class="fixed inset-0 z-50 bg-white pointer-events-none animate-flash">
+    </div>
+
+    <header class="red-carpet-header px-4 py-2.5 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center gap-2">
+            <span class="text-xl">🎬</span>
+            <div>
+                <h1 class="font-cinema text-lg font-bold tracking-wider text-brightGold leading-none">
+                    PHOTOMATIC
+                </h1>
+                <div class="flex items-center gap-1.5 mt-1">
+                    <span class="inline-block w-2 h-2 rounded-full"
+                          :class="{
+                              'bg-emerald-400 shadow-[0_0_8px_#34d399]': status === 'Listo',
+                              'bg-amber-400 animate-pulse': status === 'Configurando...',
+                              'bg-red-500 animate-ping': status === 'Capturando...'
+                          }"></span>
+                    <span class="text-[11px] font-medium uppercase tracking-widest text-creamWhite/90" x-text="status"></span>
+                    <span class="text-[10px] text-luxuryGold/80 hidden sm:inline">• @sistemasnodo</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button @click="toggleCamera()"
+                    :disabled="isCapturing"
+                    title="Cambiar cámara"
+                    class="p-2.5 rounded-full bg-panelBlack/90 border border-luxuryGold/60 text-brightGold hover:bg-carpetDark/60 active:scale-95 transition disabled:opacity-40">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
+
+            <button @click="openSettings()"
+                    :disabled="isCapturing"
+                    title="Configuración"
+                    class="p-2.5 rounded-full bg-panelBlack/90 border border-luxuryGold/60 text-brightGold hover:bg-carpetDark/60 active:scale-95 transition disabled:opacity-40">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="relative flex-1 w-full bg-deepBlack overflow-hidden flex items-center justify-center">
+        <video x-ref="videoPlayer"
+               autoplay
+               playsinline
+               muted
+               :class="facingMode === 'user' ? 'mirror-video' : ''"
+               class="w-full h-full object-cover">
+        </video>
+
+        <div class="absolute inset-4 pointer-events-none border border-luxuryGold/25 rounded-lg">
+            <div class="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-2 border-l-2 border-brightGold"></div>
+            <div class="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-2 border-r-2 border-brightGold"></div>
+            <div class="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-2 border-l-2 border-brightGold"></div>
+            <div class="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-2 border-r-2 border-brightGold"></div>
+        </div>
+
+        <div x-show="!isCapturing" class="absolute top-3 left-1/2 -translate-x-1/2 bg-deepBlack/80 backdrop-blur-sm border border-luxuryGold/40 px-3.5 py-1 rounded-full text-[11px] text-creamWhite flex items-center gap-2 z-10 max-w-[92vw] truncate">
+            <span>✨ <strong class="text-brightGold" x-text="getTemplateLabel(config.templateKey)"></strong></span>
+            <span class="text-luxuryGold/50">|</span>
+            <span>📸 <strong class="text-brightGold" x-text="config.shots"></strong> (<span x-text="config.shots / 3"></span> <span x-text="(config.shots / 3) === 1 ? 'rollo' : 'rollos'"></span>)</span>
+            <span class="text-luxuryGold/50">|</span>
+            <span>⏱️ <strong class="text-brightGold" x-text="config.interval + 's'"></strong></span>
+        </div>
+
+        <div x-show="isCapturing"
+             x-cloak
+             class="absolute inset-0 bg-deepBlack/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-6 text-center">
+
+            <div class="mb-4 px-5 py-1.5 rounded-full bg-carpetDark border border-brightGold shadow-lg">
+                <span class="font-cinema font-bold text-sm sm:text-base tracking-widest text-brightGold uppercase"
+                      x-text="captureProgressText"></span>
+            </div>
+
+            <template x-if="countdownDisplay !== ''">
+                <div :key="countdownDisplay"
+                     class="animate-countdown font-cinema font-extrabold text-brightGold drop-shadow-[0_0_25px_rgba(255,215,0,0.9)]"
+                     :class="countdownDisplay === '¡CAPTURANDO!' ? 'text-3xl sm:text-5xl tracking-wider' : 'text-8xl sm:text-9xl'"
+                     x-text="countdownDisplay">
+                </div>
+            </template>
+
+            <template x-if="nextShotWait > 0 && countdownDisplay === ''">
+                <div class="mt-2">
+                    <p class="text-xs uppercase tracking-widest text-creamWhite/80">Siguiente toma en</p>
+                    <p class="font-cinema text-5xl font-bold text-brightGold mt-1" x-text="nextShotWait + 's'"></p>
+                </div>
+            </template>
+
+            <button @click="cancelBurst()"
+                    class="mt-8 px-5 py-2 rounded-full bg-deepBlack/80 border border-red-500/70 text-red-300 text-xs uppercase tracking-wider hover:bg-red-950 transition">
+                Detener Ráfaga
+            </button>
+        </div>
+
+        <div x-show="cameraError"
+             x-cloak
+             class="absolute inset-0 bg-deepBlack/95 flex flex-col items-center justify-center p-6 text-center z-30">
+            <span class="text-5xl mb-4">📸🚫</span>
+            <h2 class="font-cinema text-xl text-brightGold font-bold mb-2">Acceso a Cámara Requerido</h2>
+            <p class="text-sm text-creamWhite/80 max-w-xs mb-6" x-text="cameraError"></p>
+            <button @click="startCamera()" class="btn-gold-3d font-bold px-6 py-3 rounded-full text-sm uppercase tracking-wider">
+                Reintentar Permiso
+            </button>
+        </div>
+    </main>
+
+    <footer class="bg-gradient-to-t from-deepBlack via-panelBlack to-deepBlack/95 border-t border-luxuryGold/40 px-4 pt-3 pb-2.5 flex flex-col items-center justify-center z-20 shrink-0">
+        <button @click="startBurst()"
+                :disabled="isCapturing || !!cameraError"
+                class="btn-gold-3d w-full max-w-sm py-3.5 px-6 rounded-full font-cinema font-extrabold text-base tracking-wider uppercase flex items-center justify-center gap-3">
+            <span class="text-2xl">📸</span>
+            <span x-text="isCapturing ? 'RÁFAGA EN CURSO...' : 'CAPTURAR RÁFAGA'"></span>
+        </button>
+        <p class="text-[10px] text-creamWhite/60 mt-2 tracking-wide">
+            Desarrollado por <strong class="text-brightGold">@sistemasnodo</strong> • Todos los derechos reservados
+        </p>
+    </footer>
+
+    <!-- MODAL DE CONFIGURACIÓN -->
+    <div x-show="showSettingsModal"
+         x-cloak
+         class="fixed inset-0 z-40 bg-deepBlack/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.outside="closeSettings()"
+             class="w-full max-w-lg max-h-[90dvh] flex flex-col bg-panelBlack gold-border rounded-2xl overflow-hidden shadow-2xl">
+
+            <div class="bg-gradient-to-r from-carpetDark to-carpetCrimson px-5 py-3.5 border-b border-luxuryGold/50 flex items-center justify-between shrink-0">
+                <h2 class="font-cinema text-lg font-bold text-brightGold flex items-center gap-2">
+                    <span>⚙️</span> Configuración de Gala
+                </h2>
+                <button @click="closeSettings()" class="text-creamWhite/80 hover:text-brightGold text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-luxuryGold font-semibold mb-1.5">
+                        Formato / Motivo de la plantilla
+                    </label>
+                    <select x-model="tempConfig.templateKey"
+                            class="w-full bg-deepBlack border border-luxuryGold/50 rounded-xl px-4 py-2.5 text-creamWhite text-sm font-semibold focus:outline-none focus:border-brightGold">
+                        <template x-for="tpl in availableTemplates" :key="tpl.key">
+                            <option :value="tpl.key" x-text="tpl.label"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-luxuryGold font-semibold mb-1.5">
+                        Orientación de la tira
+                    </label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button"
+                                @click="tempConfig.orientation = 'vertical'"
+                                :class="tempConfig.orientation === 'vertical'
+                                    ? 'bg-carpetCrimson text-brightGold border-brightGold'
+                                    : 'bg-deepBlack text-creamWhite/70 border-luxuryGold/30'"
+                                class="py-2.5 px-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition">
+                            <span>📱</span> Vertical (Activa)
+                        </button>
+
+                        <button type="button"
+                                disabled
+                                title="Disponible cuando se incorpore la plantilla horizontal"
+                                class="py-2.5 px-3 rounded-xl border border-white/10 bg-deepBlack/50 text-creamWhite/35 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-not-allowed">
+                            <span>🖼️</span> Horizontal (Pronto)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-luxuryGold font-semibold mb-1.5">
+                            Nombre del evento
+                        </label>
+                        <input type="text"
+                               x-model="tempConfig.eventName"
+                               placeholder="Ej: Fiesta de Año Nuevo"
+                               class="w-full bg-deepBlack border border-luxuryGold/50 rounded-xl px-3.5 py-2.5 text-creamWhite text-sm focus:outline-none focus:border-brightGold">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-luxuryGold font-semibold mb-1.5">
+                            Nombre de la serie
+                        </label>
+                        <input type="text"
+                               x-model="tempConfig.seriesName"
+                               placeholder="serie"
+                               class="w-full bg-deepBlack border border-luxuryGold/50 rounded-xl px-3.5 py-2.5 text-creamWhite text-sm focus:outline-none focus:border-brightGold">
+                    </div>
+                </div>
+                <p class="text-[11px] text-creamWhite/60 -mt-2">
+                    Archivo resultante: <code class="text-brightGold" x-text="buildFilenamePreview(1)"></code>
+                </p>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-luxuryGold font-semibold mb-1.5">
+                        Cantidad de tomas (múltiplos de 3)
+                    </label>
+                    <select x-model.number="tempConfig.shots"
+                            class="w-full bg-deepBlack border border-luxuryGold/50 rounded-xl px-4 py-2.5 text-creamWhite text-sm font-semibold focus:outline-none focus:border-brightGold">
+                        <option :value="3">3 fotos (1 rollo)</option>
+                        <option :value="6">6 fotos (2 rollos)</option>
+                        <option :value="9">9 fotos (3 rollos)</option>
+                        <option :value="12">12 fotos (4 rollos)</option>
+                        <option :value="15">15 fotos (5 rollos)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-luxuryGold font-semibold mb-1.5">
+                            Intervalo (1 - 120 seg, default 3s)
+                        </label>
+                        <input type="number"
+                               x-model.number="tempConfig.interval"
+                               min="1"
+                               max="120"
+                               class="w-full bg-deepBlack border border-luxuryGold/50 rounded-xl px-3.5 py-2.5 text-creamWhite text-sm font-semibold focus:outline-none focus:border-brightGold">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-luxuryGold font-semibold mb-1.5">
+                            Escala de salida (Base 13.5×5cm)
+                        </label>
+                        <select x-model.number="tempConfig.scale"
+                                class="w-full bg-deepBlack border border-luxuryGold/50 rounded-xl px-3.5 py-2.5 text-creamWhite text-sm font-semibold focus:outline-none focus:border-brightGold">
+                            <option :value="1">1x (591 × 1594 px - 300 DPI)</option>
+                            <option :value="1.25">1.25x (+25% tamaño)</option>
+                            <option :value="1.5">1.5x (+50% tamaño)</option>
+                            <option :value="2">2x (Doble tamaño)</option>
+                            <option :value="2.5">2.5x</option>
+                            <option :value="3">3x (Triple tamaño)</option>
+                            <option :value="4">4x</option>
+                            <option :value="5">5x (Máxima escala)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <div>
+                        <span class="block text-sm font-semibold text-creamWhite">Flash de cámara</span>
+                        <span class="text-xs text-creamWhite/60">Ilumina en baja luz y marca cada toma de la serie</span>
+                    </div>
+                    <button type="button"
+                            @click="tempConfig.flashEnabled = !tempConfig.flashEnabled"
+                            :class="tempConfig.flashEnabled ? 'bg-carpetCrimson border-brightGold' : 'bg-deepBlack border-gray-600'"
+                            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 transition-colors duration-200 ease-in-out">
+                        <span :class="tempConfig.flashEnabled ? 'translate-x-5 bg-brightGold' : 'translate-x-0.5 bg-gray-400'"
+                              class="pointer-events-none inline-block h-5 w-5 transform rounded-full shadow transition duration-200 ease-in-out mt-0.5"></span>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <div>
+                        <span class="block text-sm font-semibold text-creamWhite">Cuenta regresiva con sonido</span>
+                        <span class="text-xs text-creamWhite/60">Muestra "3... 2... 1..." y emite señal sonora por cada paso</span>
+                    </div>
+                    <button type="button"
+                            @click="tempConfig.countdown = !tempConfig.countdown"
+                            :class="tempConfig.countdown ? 'bg-carpetCrimson border-brightGold' : 'bg-deepBlack border-gray-600'"
+                            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 transition-colors duration-200 ease-in-out">
+                        <span :class="tempConfig.countdown ? 'translate-x-5 bg-brightGold' : 'translate-x-0.5 bg-gray-400'"
+                              class="pointer-events-none inline-block h-5 w-5 transform rounded-full shadow transition duration-200 ease-in-out mt-0.5"></span>
+                    </button>
+                </div>
+
+                <div class="pt-3 border-t border-luxuryGold/20 text-center text-[11px] text-creamWhite/65">
+                    PhotoMatic • Desarrollado por <strong class="text-brightGold">@sistemasnodo</strong> — Todos los derechos reservados.
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-deepBlack/85 border-t border-luxuryGold/30 flex items-center justify-end gap-3 shrink-0">
+                <button @click="closeSettings()"
+                        class="px-4 py-2.5 rounded-xl border border-creamWhite/30 text-creamWhite/80 text-sm font-medium hover:bg-white/5 transition">
+                    Cancelar
+                </button>
+                <button @click="saveSettings()"
+                        class="btn-gold-3d px-6 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider">
+                    Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="toastMessage !== ''"
+         x-transition
+         x-cloak
+         class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-panelBlack border-2 border-brightGold text-creamWhite px-5 py-3 rounded-2xl shadow-[0_0_25px_rgba(212,175,55,0.6)] flex items-center gap-2.5 text-xs sm:text-sm font-semibold max-w-[92vw] text-center">
+        <span x-text="toastMessage"></span>
+    </div>
+
+    <script>
+        const BASE_DIMENSIONS = {
+            horizontal: { width: 1594, height: 591 },
+            vertical:   { width: 591,  height: 1594 }
+        };
+
+        const POLAROID_SLOTS = [
+            { x: 0.22, y: 0.04,  width: 0.64, height: 0.21, rotationDeg: 3.5,  polaroid: true },
+            { x: 0.14, y: 0.315, width: 0.66, height: 0.22, rotationDeg: -3.0, polaroid: true },
+            { x: 0.20, y: 0.59,  width: 0.65, height: 0.21, rotationDeg: 3.0,  polaroid: true }
+        ];
+
+        const TEMPLATE_REGISTRY = {
+            vertical: {
+                'defecto': {
+                    label: 'Por defecto (Rollo de película)',
+                    src: null,
+                    badge: '★ EDICIÓN ALFOMBRA ROJA ★',
+                    useFilmRollDefault: true,
+                    slots: [
+                        { x: 0.15, y: 0.125, width: 0.70, height: 0.215, rotationDeg: 0, polaroid: false },
+                        { x: 0.15, y: 0.385, width: 0.70, height: 0.215, rotationDeg: 0, polaroid: false },
+                        { x: 0.15, y: 0.645, width: 0.70, height: 0.215, rotationDeg: 0, polaroid: false }
+                    ]
+                },
+                'navidad': {
+                    label: 'Navidad',
+                    src: 'templates/vertical/navidad.png',
+                    badge: '🎄 NAVIDAD EN FAMILIA',
+                    useFilmRollDefault: false,
+                    slots: POLAROID_SLOTS
+                },
+                'cumpleanos': {
+                    label: 'Cumpleaños',
+                    src: 'templates/vertical/cumpleanos.png',
+                    badge: '🎂 FELIZ CUMPLEAÑOS',
+                    useFilmRollDefault: false,
+                    slots: POLAROID_SLOTS
+                },
+                '15-anos': {
+                    label: 'Cumplimiento de 15 años',
+                    src: 'templates/vertical/15-anos.png',
+                    badge: '👑 MIS XV AÑOS',
+                    useFilmRollDefault: false,
+                    slots: POLAROID_SLOTS
+                },
+                'ano-nuevo': {
+                    label: 'Año Nuevo',
+                    src: 'templates/vertical/ano-nuevo.png',
+                    badge: '🥂 FELIZ AÑO NUEVO',
+                    useFilmRollDefault: false,
+                    slots: POLAROID_SLOTS
+                },
+                'reyes-magos': {
+                    label: 'Reyes Magos',
+                    src: 'templates/vertical/reyes-magos.png',
+                    badge: '👑 DÍA DE REYES',
+                    useFilmRollDefault: false,
+                    slots: POLAROID_SLOTS
+                },
+                'carnaval': {
+                    label: 'Carnaval',
+                    src: 'templates/vertical/carnaval.png',
+                    badge: '🎭 CARNAVAL GALA',
+                    useFilmRollDefault: false,
+                    slots: POLAROID_SLOTS
+                },
+                'semana-santa': {
+                    label: 'Semana Santa',
+                    src: 'templates/vertical/semana-santa.png',
+                    badge: '✨ SEMANA SANTA',
+                    useFilmRollDefault: false,
+                    slots: POLAROID_SLOTS
+                }
+            },
+            horizontal: {}
+        };
+
+        function toSlug(text, fallback = 'evento') {
+            if (!text || typeof text !== 'string') return fallback;
+            const clean = text
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+            return clean || fallback;
+        }
+
+        function resolveSlotRect(slot, canvasW, canvasH, baseW, baseH) {
+            const isPercentX = slot.x > 0 && slot.x <= 1;
+            const isPercentY = slot.y > 0 && slot.y <= 1;
+            const isPercentW = slot.width > 0 && slot.width <= 1;
+            const isPercentH = slot.height > 0 && slot.height <= 1;
+
+            const scaleX = canvasW / baseW;
+            const scaleY = canvasH / baseH;
+
+            return {
+                x: Math.round(isPercentX ? slot.x * canvasW : slot.x * scaleX),
+                y: Math.round(isPercentY ? slot.y * canvasH : slot.y * scaleY),
+                width: Math.round(isPercentW ? slot.width * canvasW : slot.width * scaleX),
+                height: Math.round(isPercentH ? slot.height * canvasH : slot.height * scaleY),
+                rotationDeg: Number(slot.rotationDeg) || 0,
+                polaroid: slot.polaroid === true
+            };
+        }
+
+        function buildFilmRollDefaultFrame(canvasW, canvasH, templateMeta, seriesIndex) {
+            const c = document.createElement('canvas');
+            c.width = canvasW;
+            c.height = canvasH;
+            const ctx = c.getContext('2d');
+            const factor = canvasW / BASE_DIMENSIONS.vertical.width;
+
+            ctx.fillStyle = '#0A0A0A';
+            ctx.fillRect(0, 0, canvasW, canvasH);
+
+            const grad = ctx.createLinearGradient(0, 0, 0, canvasH);
+            grad.addColorStop(0, '#8B0000');
+            grad.addColorStop(0.5, '#DC143C');
+            grad.addColorStop(1, '#8B0000');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, Math.round(16 * factor), canvasH);
+            ctx.fillRect(canvasW - Math.round(16 * factor), 0, Math.round(16 * factor), canvasH);
+
+            ctx.fillStyle = '#FFF8DC';
+            const holeW = Math.round(14 * factor);
+            const holeH = Math.round(26 * factor);
+            const stepY = Math.round(52 * factor);
+            for (let y = Math.round(30 * factor); y < canvasH - holeH; y += stepY) {
+                ctx.beginPath();
+                ctx.roundRect(Math.round(24 * factor), y, holeW, holeH, Math.round(4 * factor));
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.roundRect(canvasW - Math.round(24 * factor) - holeW, y, holeW, holeH, Math.round(4 * factor));
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#FFD700';
+            ctx.font = `bold ${Math.round(26 * factor)}px "Cinzel", Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('★ PHOTOMATIC ★', canvasW / 2, Math.round(74 * factor));
+
+            ctx.fillStyle = '#FFF8DC';
+            ctx.font = `600 ${Math.round(15 * factor)}px "Montserrat", sans-serif`;
+            ctx.fillText(templateMeta.badge || 'EDICIÓN ALFOMBRA ROJA', canvasW / 2, Math.round(108 * factor));
+
+            const baseW = BASE_DIMENSIONS.vertical.width;
+            const baseH = BASE_DIMENSIONS.vertical.height;
+            templateMeta.slots.forEach((slot) => {
+                const rect = resolveSlotRect(slot, canvasW, canvasH, baseW, baseH);
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = Math.max(2, Math.round(5 * factor));
+                ctx.strokeRect(rect.x - 3, rect.y - 3, rect.width + 6, rect.height + 6);
+
+                ctx.fillStyle = '#1A1A1A';
+                ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+            });
+
+            ctx.fillStyle = '#FFD700';
+            ctx.font = `700 ${Math.round(16 * factor)}px "Montserrat", sans-serif`;
+            ctx.fillText(`SERIE #${String(seriesIndex).padStart(2, '0')} • @SISTEMASNODO`, canvasW / 2, canvasH - Math.round(62 * factor));
+
+            ctx.fillStyle = '#FFF8DC';
+            ctx.font = `400 ${Math.round(12 * factor)}px "Montserrat", sans-serif`;
+            ctx.fillText('Todos los derechos reservados', canvasW / 2, canvasH - Math.round(36 * factor));
+
+            return c;
+        }
+
+        function drawImageCover(ctx, img, x, y, w, h) {
+            const imgW = img.naturalWidth || img.width || 1;
+            const imgH = img.naturalHeight || img.height || 1;
+            const imgRatio = imgW / imgH;
+            const targetRatio = w / h;
+            let sx = 0, sy = 0, sWidth = imgW, sHeight = imgH;
+
+            if (imgRatio > targetRatio) {
+                sWidth = imgH * targetRatio;
+                sx = (imgW - sWidth) / 2;
+            } else {
+                sHeight = imgW / targetRatio;
+                sy = (imgH - sHeight) / 2;
+            }
+
+            ctx.drawImage(img, sx, sy, sWidth, sHeight, x, y, w, h);
+        }
+
+        function drawPhotoInSlot(ctx, photoImg, rect, scale) {
+            ctx.save();
+
+            const centerX = rect.x + rect.width / 2;
+            const centerY = rect.y + rect.height / 2;
+            ctx.translate(centerX, centerY);
+            ctx.rotate((rect.rotationDeg * Math.PI) / 180);
+
+            if (rect.polaroid) {
+                const sidePad = Math.max(6, Math.round(12 * scale));
+                const topPad = Math.max(6, Math.round(12 * scale));
+                const bottomPad = Math.max(18, Math.round(38 * scale));
+
+                const frameW = rect.width + sidePad * 2;
+                const frameH = rect.height + topPad + bottomPad;
+                const frameX = -frameW / 2;
+                const frameY = -frameH / 2;
+
+                ctx.fillStyle = '#FAFAFA';
+                ctx.fillRect(frameX, frameY, frameW, frameH);
+
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+                ctx.lineWidth = Math.max(1, Math.round(1.5 * scale));
+                ctx.strokeRect(frameX, frameY, frameW, frameH);
+
+                const photoX = frameX + sidePad;
+                const photoY = frameY + topPad;
+                ctx.beginPath();
+                ctx.rect(photoX, photoY, rect.width, rect.height);
+                ctx.clip();
+
+                drawImageCover(ctx, photoImg, photoX, photoY, rect.width, rect.height);
+            } else {
+                const halfW = rect.width / 2;
+                const halfH = rect.height / 2;
+                ctx.beginPath();
+                ctx.rect(-halfW, -halfH, rect.width, rect.height);
+                ctx.clip();
+                drawImageCover(ctx, photoImg, -halfW, -halfH, rect.width, rect.height);
+            }
+
+            ctx.restore();
+        }
+
+        function photoMaticApp() {
+            return {
+                status: 'Listo',
+                showSettingsModal: false,
+                isCapturing: false,
+                flashing: false,
+                countdownDisplay: '',
+                captureProgressText: '',
+                nextShotWait: 0,
+                toastMessage: '',
+                cameraError: '',
+
+                stream: null,
+                facingMode: 'user',
+                wakeLock: null,
+                abortController: null,
+                audioCtx: null,
+
+                config: {
+                    templateKey: 'defecto',
+                    orientation: 'vertical',
+                    eventName: 'Evento PhotoMatic',
+                    seriesName: 'serie',
+                    shots: 3,
+                    interval: 3,
+                    scale: 1,
+                    flashEnabled: true,
+                    countdown: true
+                },
+
+                tempConfig: {
+                    templateKey: 'defecto',
+                    orientation: 'vertical',
+                    eventName: 'Evento PhotoMatic',
+                    seriesName: 'serie',
+                    shots: 3,
+                    interval: 3,
+                    scale: 1,
+                    flashEnabled: true,
+                    countdown: true
+                },
+
+                get availableTemplates() {
+                    return Object.entries(TEMPLATE_REGISTRY.vertical).map(([key, val]) => ({
+                        key,
+                        label: val.label
+                    }));
+                },
+
+                getTemplateLabel(key) {
+                    return TEMPLATE_REGISTRY.vertical[key]?.label || 'Por defecto (Rollo de película)';
+                },
+
+                buildFilenamePreview(seriesNum = 1) {
+                    const ev = toSlug(this.tempConfig.eventName, 'evento');
+                    const ser = toSlug(this.tempConfig.seriesName, 'serie');
+                    const num = String(seriesNum).padStart(2, '0');
+                    return `${ev}_${ser}_${num}.png`;
+                },
+
+                buildFinalFilename(seriesNum = 1) {
+                    const ev = toSlug(this.config.eventName, 'evento');
+                    const ser = toSlug(this.config.seriesName, 'serie');
+                    const num = String(seriesNum).padStart(2, '0');
+                    return `${ev}_${ser}_${num}.png`;
+                },
+
+                async init() {
+                    this.loadSettings();
+                    await this.startCamera();
+
+                    document.addEventListener('visibilitychange', async () => {
+                        if (document.hidden) {
+                            await this.setHardwareTorch(false);
+                            this.stopCamera();
+                        } else if (!this.isCapturing) {
+                            await this.startCamera();
+                        }
+                    });
+                },
+
+                loadSettings() {
+                    try {
+                        const saved = localStorage.getItem('photomatic_config_v3');
+                        if (saved) {
+                            const p = JSON.parse(saved);
+                            if (p.templateKey && TEMPLATE_REGISTRY.vertical[p.templateKey]) {
+                                this.config.templateKey = p.templateKey;
+                            } else {
+                                this.config.templateKey = 'defecto';
+                            }
+                            this.config.orientation = 'vertical';
+                            this.config.eventName = p.eventName || 'Evento PhotoMatic';
+                            this.config.seriesName = p.seriesName || 'serie';
+
+                            const rawShots = Number(p.shots) || 3;
+                            const multThree = Math.max(3, Math.round(rawShots / 3) * 3);
+                            this.config.shots = Math.min(15, multThree);
+
+                            const rawInterval = Number(p.interval);
+                            this.config.interval = Number.isFinite(rawInterval) && rawInterval >= 1
+                                ? Math.min(120, Math.round(rawInterval))
+                                : 3;
+
+                            const allowedScales = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5];
+                            this.config.scale = allowedScales.includes(Number(p.scale)) ? Number(p.scale) : 1;
+
+                            this.config.flashEnabled = p.flashEnabled !== undefined ? Boolean(p.flashEnabled) : true;
+                            this.config.countdown = p.countdown !== undefined ? Boolean(p.countdown) : true;
+                        }
+                    } catch (e) {
+                        console.warn('Error cargando configuración:', e);
+                    }
+                },
+
+                openSettings() {
+                    this.tempConfig = { ...this.config, orientation: 'vertical' };
+                    this.status = 'Configurando...';
+                    this.showSettingsModal = true;
+                },
+
+                closeSettings() {
+                    this.showSettingsModal = false;
+                    if (!this.isCapturing) this.status = 'Listo';
+                },
+
+                saveSettings() {
+                    const rawShots = Number(this.tempConfig.shots) || 3;
+                    const multThree = Math.max(3, Math.min(15, Math.round(rawShots / 3) * 3));
+                    const allowedScales = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5];
+                    const rawInterval = Number(this.tempConfig.interval);
+                    const validInterval = Number.isFinite(rawInterval) && rawInterval >= 1
+                        ? Math.min(120, Math.round(rawInterval))
+                        : 3;
+
+                    this.config = {
+                        templateKey: TEMPLATE_REGISTRY.vertical[this.tempConfig.templateKey]
+                            ? this.tempConfig.templateKey
+                            : 'defecto',
+                        orientation: 'vertical',
+                        eventName: (this.tempConfig.eventName || '').trim() || 'Evento PhotoMatic',
+                        seriesName: (this.tempConfig.seriesName || '').trim() || 'serie',
+                        shots: multThree,
+                        interval: validInterval,
+                        scale: allowedScales.includes(Number(this.tempConfig.scale)) ? Number(this.tempConfig.scale) : 1,
+                        flashEnabled: Boolean(this.tempConfig.flashEnabled),
+                        countdown: Boolean(this.tempConfig.countdown)
+                    };
+
+                    localStorage.setItem('photomatic_config_v3', JSON.stringify(this.config));
+                    this.showSettingsModal = false;
+                    this.status = 'Listo';
+                    this.showToast('✨ Configuración guardada');
+                },
+
+                getAudioContext() {
+                    if (!this.audioCtx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.audioCtx = new AudioCtx();
+                        }
+                    }
+                    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+                        this.audioCtx.resume().catch(() => {});
+                    }
+                    return this.audioCtx;
+                },
+
+                playCountdownBeep(step) {
+                    try {
+                        const ctx = this.getAudioContext();
+                        if (!ctx) return;
+
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+
+                        if (step === '3') {
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(520, ctx.currentTime);
+                            gain.gain.setValueAtTime(0.22, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+                            osc.start();
+                            osc.stop(ctx.currentTime + 0.14);
+                        } else if (step === '2') {
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(660, ctx.currentTime);
+                            gain.gain.setValueAtTime(0.24, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+                            osc.start();
+                            osc.stop(ctx.currentTime + 0.14);
+                        } else if (step === '1') {
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(880, ctx.currentTime);
+                            gain.gain.setValueAtTime(0.28, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
+                            osc.start();
+                            osc.stop(ctx.currentTime + 0.16);
+                        } else {
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(1180, ctx.currentTime);
+                            gain.gain.setValueAtTime(0.32, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.22);
+                            osc.start();
+                            osc.stop(ctx.currentTime + 0.22);
+                        }
+                    } catch (e) {
+                        console.warn('Error en audio de cuenta regresiva:', e);
+                    }
+                },
+
+                playFlashSound() {
+                    try {
+                        const ctx = this.getAudioContext();
+                        if (!ctx) return;
+
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(1400, ctx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(280, ctx.currentTime + 0.13);
+                        gain.gain.setValueAtTime(0.35, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.13);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.13);
+                    } catch (e) {
+                        console.warn('Error en sonido de flash:', e);
+                    }
+                },
+
+                async setHardwareTorch(enabled) {
+                    if (!this.stream) return;
+                    const track = this.stream.getVideoTracks()[0];
+                    if (!track || typeof track.getCapabilities !== 'function') return;
+
+                    try {
+                        const caps = track.getCapabilities();
+                        if (caps && caps.torch) {
+                            await track.applyConstraints({
+                                advanced: [{ torch: Boolean(enabled) }]
+                            });
+                        }
+                    } catch (e) {}
+                },
+
+                async startCamera() {
+                    this.stopCamera();
+                    this.cameraError = '';
+
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        this.cameraError = 'Tu navegador no soporta cámara o falta conexión segura HTTPS.';
+                        return;
+                    }
+
+                    try {
+                        this.stream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: {
+                                facingMode: this.facingMode,
+                                width: { ideal: 1280 },
+                                height: { ideal: 720 }
+                            }
+                        });
+                        this.$refs.videoPlayer.srcObject = this.stream;
+                    } catch (err) {
+                        console.error('Error cámara:', err);
+                        this.cameraError = 'Permiso denegado o cámara no disponible. Revisa los permisos en Chrome.';
+                    }
+                },
+
+                stopCamera() {
+                    if (this.stream) {
+                        this.stream.getTracks().forEach(track => track.stop());
+                        this.stream = null;
+                    }
+                },
+
+                async toggleCamera() {
+                    await this.setHardwareTorch(false);
+                    this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
+                    await this.startCamera();
+                },
+
+                async requestWakeLock() {
+                    if ('wakeLock' in navigator) {
+                        try {
+                            this.wakeLock = await navigator.wakeLock.request('screen');
+                        } catch (e) {}
+                    }
+                },
+
+                releaseWakeLock() {
+                    if (this.wakeLock) {
+                        this.wakeLock.release().catch(() => {});
+                        this.wakeLock = null;
+                    }
+                },
+
+                sleep(ms, signal) {
+                    return new Promise((resolve, reject) => {
+                        const timer = setTimeout(resolve, ms);
+                        if (signal) {
+                            signal.addEventListener('abort', () => {
+                                clearTimeout(timer);
+                                reject(new DOMException('Cancelado', 'AbortError'));
+                            }, { once: true });
+                        }
+                    });
+                },
+
+                async runCountdown(signal) {
+                    const steps = ['3', '2', '1', '¡CAPTURANDO!'];
+                    for (const step of steps) {
+                        this.countdownDisplay = step;
+                        this.playCountdownBeep(step);
+                        await this.sleep(step === '¡CAPTURANDO!' ? 450 : 850, signal);
+                    }
+                    this.countdownDisplay = '';
+                },
+
+                async captureSingleFrame() {
+                    const video = this.$refs.videoPlayer;
+                    const tempCanvas = document.createElement('canvas');
+                    // Limitar resolución intermedia a máx 1280px para no saturar memoria en móviles
+                    const vw = video.videoWidth || 1280;
+                    const vh = video.videoHeight || 720;
+                    const maxDim = 1280;
+                    const ratio = Math.min(1, maxDim / Math.max(vw, vh));
+
+                    tempCanvas.width = Math.max(1, Math.round(vw * ratio));
+                    tempCanvas.height = Math.max(1, Math.round(vh * ratio));
+                    const ctx = tempCanvas.getContext('2d');
+
+                    if (this.config.flashEnabled) {
+                        await this.setHardwareTorch(true);
+                        await new Promise(r => setTimeout(r, 120));
+                    }
+
+                    if (this.facingMode === 'user') {
+                        ctx.translate(tempCanvas.width, 0);
+                        ctx.scale(-1, 1);
+                    }
+
+                    ctx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+                    if (this.config.flashEnabled) {
+                        this.flashing = false;
+                        requestAnimationFrame(() => { this.flashing = true; });
+                    }
+
+                    this.playFlashSound();
+
+                    if (this.config.flashEnabled) {
+                        setTimeout(() => { this.setHardwareTorch(false); }, 250);
+                    }
+
+                    return tempCanvas.toDataURL('image/jpeg', 0.85);
+                },
+
+                async startBurst() {
+                    if (this.isCapturing) return;
+
+                    this.getAudioContext();
+                    this.isCapturing = true;
+                    this.status = 'Capturando...';
+                    this.abortController = new AbortController();
+                    const signal = this.abortController.signal;
+                    const capturedPhotos = [];
+
+                    await this.requestWakeLock();
+
+                    try {
+                        const totalShots = this.config.shots;
+                        const intervalSec = this.config.interval;
+
+                        for (let i = 0; i < totalShots; i++) {
+                            this.captureProgressText = `Toma ${i + 1} de ${totalShots}`;
+
+                            if (i > 0) {
+                                for (let s = intervalSec; s > 0; s--) {
+                                    this.nextShotWait = s;
+                                    await this.sleep(1000, signal);
+                                }
+                                this.nextShotWait = 0;
+                            }
+
+                            if (this.config.countdown) {
+                                await this.runCountdown(signal);
+                            }
+
+                            const dataUrl = await this.captureSingleFrame();
+                            capturedPhotos.push(dataUrl);
+
+                            await this.sleep(450, signal);
+                        }
+
+                        const totalSeries = Math.ceil(capturedPhotos.length / 3);
+                        for (let sIdx = 0; sIdx < totalSeries; sIdx++) {
+                            const chunk = capturedPhotos.slice(sIdx * 3, (sIdx + 1) * 3);
+                            this.captureProgressText = `Generando rollo ${sIdx + 1} de ${totalSeries}... ✨`;
+                            await this.componerMarco(chunk, sIdx + 1);
+                            await this.sleep(700, signal);
+                        }
+
+                        this.showToast(`✅ ¡${totalSeries === 1 ? 'Tu rollo se guardó' : totalSeries + ' rollos se guardaron'} en Descargas!`);
+
+                    } catch (err) {
+                        if (err.name === 'AbortError') {
+                            this.showToast('🛑 Ráfaga cancelada');
+                        } else {
+                            console.error('Error en ráfaga:', err);
+                            this.showToast(`❌ Error al generar: ${err.message || 'revisa consola'}`);
+                        }
+                    } finally {
+                        await this.setHardwareTorch(false);
+                        this.isCapturing = false;
+                        this.countdownDisplay = '';
+                        this.nextShotWait = 0;
+                        this.status = 'Listo';
+                        this.releaseWakeLock();
+                    }
+                },
+
+                cancelBurst() {
+                    if (this.abortController) {
+                        this.abortController.abort();
+                    }
+                },
+
+                loadImage(src, bustCache = false) {
+                    return new Promise((resolve, reject) => {
+                        const img = new Image();
+                        img.onload = () => resolve(img);
+                        img.onerror = () => reject(new Error(`No se cargó: ${src}`));
+                        if (bustCache && !src.startsWith('data:')) {
+                            const sep = src.includes('?') ? '&' : '?';
+                            img.src = `${src}${sep}v=${Date.now()}`;
+                        } else {
+                            img.src = src;
+                        }
+                    });
+                },
+
+                triggerPngDownload(canvas, filename) {
+                    return new Promise((resolve, reject) => {
+                        const finishWithUrl = (href, revokeAfter) => {
+                            try {
+                                const link = document.createElement('a');
+                                link.href = href;
+                                link.download = filename;
+                                link.rel = 'noopener';
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                                if (revokeAfter) {
+                                    setTimeout(() => URL.revokeObjectURL(href), 6000);
+                                }
+                                resolve();
+                            } catch (e) {
+                                reject(e);
+                            }
+                        };
+
+                        if (typeof canvas.toBlob === 'function') {
+                            canvas.toBlob((blob) => {
+                                if (blob) {
+                                    const url = URL.createObjectURL(blob);
+                                    finishWithUrl(url, true);
+                                } else {
+                                    try {
+                                        const dataUrl = canvas.toDataURL('image/png');
+                                        finishWithUrl(dataUrl, false);
+                                    } catch (e2) {
+                                        reject(new Error('No se pudo exportar PNG'));
+                                    }
+                                }
+                            }, 'image/png');
+                        } else {
+                            try {
+                                const dataUrl = canvas.toDataURL('image/png');
+                                finishWithUrl(dataUrl, false);
+                            } catch (e3) {
+                                reject(e3);
+                            }
+                        }
+                    });
+                },
+
+                async renderCanvasWithScale(fotosTres, seriesIndex, scaleToUse) {
+                    const baseDim = BASE_DIMENSIONS.vertical;
+                    const finalW = Math.max(1, Math.round(baseDim.width * scaleToUse));
+                    const finalH = Math.max(1, Math.round(baseDim.height * scaleToUse));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = finalW;
+                    canvas.height = finalH;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        throw new Error('Contexto 2D no disponible');
+                    }
+
+                    const templateMeta = TEMPLATE_REGISTRY.vertical[this.config.templateKey]
+                        || TEMPLATE_REGISTRY.vertical.defecto;
+
+                    let drewCustomBackground = false;
+
+                    if (!templateMeta.useFilmRollDefault && templateMeta.src) {
+                        try {
+                            const bgImg = await this.loadImage(templateMeta.src, true);
+                            ctx.drawImage(bgImg, 0, 0, finalW, finalH);
+                            drewCustomBackground = true;
+                        } catch (err) {
+                            console.warn('No cargó plantilla externa, usando marco por defecto:', err);
+                        }
+                    }
+
+                    if (!drewCustomBackground) {
+                        const rollFrame = buildFilmRollDefaultFrame(finalW, finalH, templateMeta, seriesIndex);
+                        ctx.drawImage(rollFrame, 0, 0);
+                    }
+
+                    for (let i = 0; i < Math.min(3, fotosTres.length); i++) {
+                        const slot = templateMeta.slots[i];
+                        if (!slot) continue;
+
+                        try {
+                            const rect = resolveSlotRect(slot, finalW, finalH, baseDim.width, baseDim.height);
+                            const photoImg = await this.loadImage(fotosTres[i], false);
+                            drawPhotoInSlot(ctx, photoImg, rect, scaleToUse);
+                        } catch (photoErr) {
+                            console.warn(`No se dibujó foto ${i + 1}:`, photoErr);
+                        }
+                    }
+
+                    const filename = this.buildFinalFilename(seriesIndex);
+                    await this.triggerPngDownload(canvas, filename);
+
+                    // Liberar memoria del canvas
+                    canvas.width = 1;
+                    canvas.height = 1;
+                },
+
+                async componerMarco(fotosTres, seriesIndex = 1) {
+                    const desiredScale = this.config.scale || 1;
+                    try {
+                        await this.renderCanvasWithScale(fotosTres, seriesIndex, desiredScale);
+                    } catch (err) {
+                        // Si falla por memoria en escalas grandes (ej. 3x, 4x, 5x), intentar en 1x
+                        if (desiredScale > 1) {
+                            console.warn('Reintentando composición en escala 1x por memoria:', err);
+                            this.showToast('⚠️ Escala alta ajustada a 1x por memoria del móvil');
+                            await this.renderCanvasWithScale(fotosTres, seriesIndex, 1);
+                        } else {
+                            throw err;
+                        }
+                    }
+                },
+
+                showToast(msg) {
+                    this.toastMessage = msg;
+                    setTimeout(() => {
+                        this.toastMessage = '';
+                    }, 4500);
+                }
+            };
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW registrado:', reg.scope))
+                    .catch(err => console.warn('Error registrando SW:', err));
+            });
+        }
+    </script>
+</body>
+</html>
