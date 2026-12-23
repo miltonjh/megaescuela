@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8B0000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="PhotoMatic - Ráfagas de fotos estilo alfombra roja para eventos. Por @sistemasnodo">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <title>PhotoMatic - Alfombra Roja | @sistemasnodo</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        rojoOscuro: '#6B0000',
+                        rojoCarmesi: '#8B0000',
+                        dorado: '#FFD700',
+                        doradoOscuro: '#D4AF37',
+                        negroProfundo: '#0A0A0A',
+                    },
+                    fontFamily: {
+                        display: ['Playfair Display', 'serif'],
+                        body: ['Montserrat', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #000;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Header con gradiente rojo */
+        .header-rojo {
+            background: linear-gradient(180deg, #8B0000 0%, #6B0000 50%, #4A0000 100%);
+            border-bottom: 2px solid #FFD700;
+        }
+
+        /* Botones circulares del header */
+        .btn-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid #FFD700;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFD700;
+            font-size: 1.25rem;
+            transition: all 0.2s;
+        }
+        .btn-circle:active {
+            background: rgba(255, 215, 0, 0.2);
+            transform: scale(0.95);
+        }
+
+        /* Indicador LISTO */
+        .indicador-listo {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            color: #fff;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+        .punto-verde {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00FF00;
+            box-shadow: 0 0 8px #00FF00;
+            animation: pulso-verde 2s infinite;
+        }
+        @keyframes pulso-verde {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Barra de información con badges */
+        .info-bar {
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid #FFD700;
+            border-radius: 12px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 12px 16px;
+        }
+
+        .badge {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Visor de cámara con marcos de esquina */
+        .visor-camara {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 9/16;
+            max-height: 60vh;
+            background: #000;
+            overflow: hidden;
+        }
+
+        #videoCam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Marcos de esquina dorados */
+        .corner-bracket {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-color: #FFD700;
+            border-style: solid;
+        }
+        .corner-tl { top: 20px; left: 20px; border-width: 3px 0 0 3px; }
+        .corner-tr { top: 20px; right: 20px; border-width: 3px 3px 0 0; }
+        .corner-bl { bottom: 20px; left: 20px; border-width: 0 0 3px 3px; }
+        .corner-br { bottom: 20px; right: 20px; border-width: 0 3px 3px 0; }
+
+        /* Botón principal CAPTURAR RÁFAGA */
+        .btn-capturar {
+            background: linear-gradient(180deg, #FFD700 0%, #FFC700 50%, #E6B800 100%);
+            color: #000;
+            border-radius: 9999px;
+            padding: 16px 32px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            font-size: 1.25rem;
+            letter-spacing: 0.05em;
+            box-shadow: 0 8px 24px rgba(255, 215, 0, 0.4), inset 0 2px 0 rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.2s;
+            border: 2px solid #E6B800;
+        }
+        .btn-capturar:active {
+            transform: scale(0.97);
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+        }
+
+        /* Cuenta regresiva */
+        .cuenta-regresiva {
+            font-family: 'Playfair Display', serif;
+            font-size: 8rem;
+            font-weight: 900;
+            color: #FFD700;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            animation: pulso-cuenta 1s infinite;
+        }
+        @keyframes pulso-cuenta {
+            0% { transform: scale(0.6); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+
+        /* Flash overlay */
+        #flashOverlay {
+            position: fixed;
+            inset: 0;
+            background: #fff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.12s ease-out;
+            z-index: 60;
+        }
+        #flashOverlay.activo {
+            opacity: 0.92;
+            transition: opacity 0.02s;
+        }
+
+        /* Modal */
+        .modal-fondo {
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #FFD700;
+            color: #000;
+            padding: 12px 24px;
+            border-radius: 9999px;
+            font-weight: 700;
+            box-shadow: 0 4px 16px rgba(255, 215, 0, 0.5);
+            z-index: 80;
+            animation: subir 0.3s ease-out;
+        }
+        @keyframes subir {
+            from { transform: translate(-50%, 20px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+
+        /* Resultado canvas */
+        .resultado-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            padding: 16px;
+        }
+        .resultado-container canvas {
+            max-width: 100%;
+            max-height: 60vh;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+        }
+
+        /* Botones de acción resultado */
+        .btn-accion {
+            padding: 12px 24px;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .btn-accion:active {
+            transform: scale(0.95);
+        }
+        .btn-descargar {
+            background: #FFD700;
+            color: #000;
+        }
+        .btn-nueva {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+
+<body x-data="app()" x-init="init()">
+
+    <!-- Flash Overlay -->
+    <div id="flashOverlay"></div>
+
+    <!-- HEADER -->
+    <header class="header-rojo px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl">🎬</span>
+            <div>
+                <h1 class="font-display font-black text-2xl text-dorado tracking-wide">PHOTOMATIC</h1>
+                <div class="indicador-listo">
+                    <div class="punto-verde"></div>
+                    <span x-text="estado === 'listo' ? 'LISTO' : estado === 'capturando' ? 'CAPTURANDO...' : estado === 'cuenta-regresiva' ? 'PREPARANDO...' : estado === 'resultado' ? 'COMPLETADO' : 'INICIANDO...'"></span>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button @click="cambiarCamara()" class="btn-circle" title="Cambiar cámara">
+                🔄
+            </button>
+            <button @click="abrirConfig()" class="btn-circle" title="Configuración">
+                ⚙️
+            </button>
+        </div>
+    </header>
+
+    <!-- BARRA DE INFORMACIÓN -->
+    <div class="info-bar" x-show="estado !== 'resultado'">
+        <div class="badge">
+            <span>✨</span>
+            <span x-text="nombrePlantillaActual()"></span>
+        </div>
+        <div class="badge">
+            <span>🎬</span>
+            <span x-text="config.tomas"></span>
+            <span class="text-sm text-gray-400" x-text="`(${Math.ceil(config.tomas/3)} rollo${config.tomas > 3 ? 's' : ''})`"></span>
+        </div>
+        <div class="badge">
+            <span>⏱️</span>
+            <span x-text="config.intervalo + 's'"></span>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <main class="flex flex-col items-center px-4 pb-6">
+
+        <!-- VISTA: ERROR -->
+        <section x-show="estado === 'error'" class="text-center py-16 space-y-4">
+            <div class="text-6xl">📸🚫</div>
+            <h2 class="font-display text-2xl text-red-500">Acceso a Cámara Requerido</h2>
+            <p class="text-sm text-gray-400 max-w-xs mx-auto">
+                PhotoMatic necesita permiso de cámara para capturar tus fotos.
+            </p>
+            <button @click="iniciarCamara()" class="btn-capturar text-base">
+                Reintentar Permiso
+            </button>
+        </section>
+
+        <!-- VISTA: CÁMARA -->
+        <section x-show="estado === 'listo' || estado === 'capturando' || estado === 'cuenta-regresiva'" class="w-full">
+            <div class="visor-camara">
+                <video id="videoCam" autoplay playsinline muted></video>
+                
+                <!-- Marcos de esquina -->
+                <div class="corner-bracket corner-tl"></div>
+                <div class="corner-bracket corner-tr"></div>
+                <div class="corner-bracket corner-bl"></div>
+                <div class="corner-bracket corner-br"></div>
+
+                <!-- Overlay cuenta regresiva -->
+                <div x-show="estado === 'cuenta-regresiva'"
+                     class="absolute inset-0 flex flex-col items-center justify-center bg-black/70 z-10">
+                    <div class="cuenta-regresiva" x-text="numeroRegresiva"></div>
+                    <p class="text-dorado text-sm mt-2 font-semibold tracking-widest">Siguiente toma en...</p>
+                </div>
+
+                <!-- Indicador de captura -->
+                <div x-show="estado === 'capturando'"
+                     class="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-black/80 text-dorado px-4 py-2 rounded-full text-sm font-bold border border-dorado">
+                    📸 Toma <span x-text="fotosCapturadas.length + 1"></span> de <span x-text="config.tomas"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: RESULTADO -->
+        <section x-show="estado === 'resultado'" class="w-full space-y-4">
+            <h2 class="font-display text-center text-dorado text-xl">✨ Tu Rollo de Alfombra Roja ✨</h2>
+            <div class="resultado-container">
+                <canvas id="canvasResultado"></canvas>
+            </div>
+            <div class="flex gap-3">
+                <button @click="descargarResultado()" class="btn-accion btn-descargar flex-1">
+                    ⬇️ Descargar de Nuevo
+                </button>
+                <button @click="nuevaSesion()" class="btn-accion btn-nueva flex-1">
+                    🎬 Nueva Sesión
+                </button>
+            </div>
+        </section>
+
+        <!-- BOTÓN CAPTURAR -->
+        <div class="w-full max-w-md mt-6" x-show="estado !== 'resultado'">
+            <button x-show="estado === 'listo'" @click="iniciarRafaga()" class="btn-capturar w-full">
+                <span class="text-2xl">📸</span>
+                <span>CAPTURAR RÁFAGA</span>
+            </button>
+            <button x-show="estado === 'capturando' || estado === 'cuenta-regresiva'" @click="detenerRafaga()"
+                    class="w-full bg-red-600 text-white rounded-full py-4 font-bold text-lg shadow-lg">
+                🛑 Detener Ráfaga
+            </button>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-center text-xs text-gray-500 py-4 px-4">
+        Desarrollado por <span class="text-dorado font-semibold">@sistemasnodo</span> · © 2026 Todos los derechos reservados
+    </footer>
+
+    <!-- MODAL CONFIGURACIÓN -->
+    <div x-show="mostrarConfig" x-cloak
+         class="fixed inset-0 modal-fondo z-50 flex items-center justify-center p-4"
+         x-transition.opacity>
+        <div class="bg-black border-2 border-dorado rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4"
+             @click.outside="mostrarConfig = false">
+
+            <div class="flex items-center justify-between border-b border-dorado/30 pb-3">
+                <h2 class="font-display text-xl text-dorado">⚙️ Configuración</h2>
+                <button @click="mostrarConfig = false" class="text-gray-400 text-2xl leading-none hover:text-white">×</button>
+            </div>
+
+            <!-- Orientación -->
+            <div>
+                <label class="block text-sm text-dorado mb-2 font-semibold">Orientación de la tira</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button @click="cambiarOrientacion('vertical')"
+                            :class="config.orientacion === 'vertical' ? 'bg-dorado text-black border-dorado' : 'border-gray-600 text-gray-300 bg-gray-900'"
+                            class="py-3 rounded-lg border text-sm font-bold transition-all">
+                        📱 Vertical
+                    </button>
+                    <button @click="cambiarOrientacion('horizontal')"
+                            :class="config.orientacion === 'horizontal' ? 'bg-dorado text-black border-dorado' : 'border-gray-600 text-gray-300 bg-gray-900'"
+                            class="py-3 rounded-lg border text-sm font-bold transition-all">
+                        🖼️ Horizontal
+                    </button>
+                </div>
+            </div>
+
+            <!-- Motivo -->
+            <div>
+                <label class="block text-sm text-dorado mb-1 font-semibold">Motivo</label>
+                <select x-model="config.plantilla" class="w-full bg-gray-900 border border-dorado/50 rounded-lg px-3 py-2 text-white">
+                    <template x-for="p in plantillasDisponibles()" :key="p.archivo">
+                        <option :value="p.ruta" x-text="p.nombre"></option>
+                    </template>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm text-dorado mb-1">Nombre del evento</label>
+                    <input type="text" x-model="config.evento" placeholder="Boda 2026"
+                           class="w-full bg-gray-900 border border-dorado/50 rounded-lg px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm text-dorado mb-1">Nombre de la serie</label>
+                    <input type="text" x-model="config.serie" placeholder="Gala"
+                           class="w-full bg-gray-900 border border-dorado/50 rounded-lg px-3 py-2 text-white text-sm">
+                </div>
+            </div>
+
+            <div class="text-xs text-gray-400 bg-gray-900 rounded-lg p-2 border border-dorado/20">
+                Archivo: <span class="text-dorado font-mono" x-text="nombreArchivo()"></span>
+            </div>
+
+            <div>
+                <label class="block text-sm text-dorado mb-1 font-semibold">Cantidad de tomas</label>
+                <select x-model.number="config.tomas" class="w-full bg-gray-900 border border-dorado/50 rounded-lg px-3 py-2 text-white">
+                    <option value="3">3 fotos (1 rollo)</option>
+                    <option value="6">6 fotos (2 rollos)</option>
+                    <option value="9">9 fotos (3 rollos)</option>
+                    <option value="12">12 fotos (4 rollos)</option>
+                    <option value="15">15 fotos (5 rollos)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm text-dorado mb-1 font-semibold">Intervalo (segundos)</label>
+                <input type="number" min="1" max="15" x-model.number="config.intervalo"
+                       class="w-full bg-gray-900 border border-dorado/50 rounded-lg px-3 py-2 text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm text-dorado mb-1 font-semibold">Escala de salida</label>
+                <select x-model.number="config.escala" class="w-full bg-gray-900 border border-dorado/50 rounded-lg px-3 py-2 text-white">
+                    <option value="1">1x (591 × 1594 px)</option>
+                    <option value="1.25">1.25x (+25%)</option>
+                    <option value="1.5">1.5x (+50%)</option>
+                    <option value="2">2x (Doble)</option>
+                    <option value="2.5">2.5x</option>
+                    <option value="3">3x (Triple)</option>
+                    <option value="4">4x</option>
+                    <option value="5">5x (Máxima)</option>
+                </select>
+            </div>
+
+            <label class="flex items-center justify-between bg-gray-900 rounded-lg p-3 border border-dorado/20">
+                <span class="text-sm text-white">⚡ Flash de cámara</span>
+                <input type="checkbox" x-model="config.flash" class="w-5 h-5 accent-dorado">
+            </label>
+            <label class="flex items-center justify-between bg-gray-900 rounded-lg p-3 border border-dorado/20">
+                <span class="text-sm text-white">🔊 Cuenta regresiva</span>
+                <input type="checkbox" x-model="config.regresiva" class="w-5 h-5 accent-dorado">
+            </label>
+
+            <div class="flex gap-3 pt-2">
+                <button @click="mostrarConfig = false" class="flex-1 py-2 rounded-full border border-gray-600 text-gray-300">Cancelar</button>
+                <button @click="guardarConfig()" class="flex-1 py-2 rounded-full bg-dorado text-black font-bold">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div x-show="toastMsg" x-cloak x-transition class="toast" x-text="toastMsg"></div>
+
+    <script>
+        const REGISTRO_PLANTILLAS = {
+            vertical: [
+                'rollo-pelicula.png',
+                'navidad.png',
+                'mis-15-anos.png',
+                'boda.png',
+                'cumpleanos.png'
+            ],
+            horizontal: [
+                'rollo-pelicula.png',
+                'panoramica.png',
+                'grupo-familiar.png'
+            ]
+        };
+
+        function formatearNombrePlantilla(archivo) {
+            const sinExtension = archivo.replace(/\.(png|jpg|jpeg|webp)$/i, '');
+            return sinExtension
+                .split('-')
+                .map(palabra => palabra.charAt(0).toUpperCase() + palabra.slice(1))
+                .join(' ');
+        }
+
+        const HUECOS_BASE = [
+            { x: 0.14, y: 0.10, w: 0.72, h: 0.24 },
+            { x: 0.14, y: 0.38, w: 0.72, h: 0.24 },
+            { x: 0.14, y: 0.66, w: 0.72, h: 0.24 }
+        ];
+
+        const BASE_W = 591;
+        const BASE_H = 1594;
+
+        function app() {
+            return {
+                estado: 'inicial',
+                mostrarConfig: false,
+                toastMsg: '',
+                numeroRegresiva: 3,
+                fotosCapturadas: [],
+                stream: null,
+                timerIntervalo: null,
+                timerRegresiva: null,
+                wakeLock: null,
+                facingMode: 'user',
+
+                config: {
+                    orientacion: 'vertical',
+                    plantilla: 'templates/vertical/rollo-pelicula.png',
+                    evento: '',
+                    serie: 'Gala',
+                    tomas: 3,
+                    intervalo: 3,
+                    escala: 1,
+                    flash: true,
+                    regresiva: true
+                },
+
+                async init() {
+                    this.cargarConfig();
+                    await this.iniciarCamara();
+                    this.registrarSW();
+                },
+
+                nombrePlantillaActual() {
+                    const archivo = this.config.plantilla.split('/').pop();
+                    return formatearNombrePlantilla(archivo);
+                },
+
+                plantillasDisponibles() {
+                    const lista = REGISTRO_PLANTILLAS[this.config.orientacion] || [];
+                    return lista.map(archivo => ({
+                        archivo: archivo,
+                        nombre: formatearNombrePlantilla(archivo),
+                        ruta: `templates/${this.config.orientacion}/${archivo}`
+                    }));
+                },
+
+                cambiarOrientacion(nueva) {
+                    this.config.orientacion = nueva;
+                    const rutaEsperada = `templates/${nueva}/rollo-pelicula.png`;
+                    if (!this.config.plantilla.includes(`/${nueva}/`)) {
+                        this.config.plantilla = rutaEsperada;
+                    }
+                },
+
+                cargarConfig() {
+                    const guardado = localStorage.getItem('photomatic_config');
+                    if (guardado) {
+                        try {
+                            const parsed = JSON.parse(guardado);
+                            this.config = { ...this.config, ...parsed };
+                            const disponibles = this.plantillasDisponibles().map(p => p.ruta);
+                            if (!disponibles.includes(this.config.plantilla)) {
+                                this.config.plantilla = `templates/${this.config.orientacion}/rollo-pelicula.png`;
+                            }
+                        } catch(e){}
+                    }
+                },
+
+                guardarConfig() {
+                    this.config.tomas = Math.max(3, Math.min(15, Math.round(this.config.tomas / 3) * 3));
+                    this.config.intervalo = Math.max(1, Math.min(15, this.config.intervalo));
+                    localStorage.setItem('photomatic_config', JSON.stringify(this.config));
+                    this.mostrarConfig = false;
+                    this.mostrarToast('⚙️ Configuración guardada');
+                },
+
+                abrirConfig() { this.mostrarConfig = true; },
+
+                nombreArchivo() {
+                    const now = new Date();
+                    const yy = String(now.getFullYear()).slice(-2);
+                    const mm = String(now.getMonth() + 1).padStart(2, '0');
+                    const dd = String(now.getDate()).padStart(2, '0');
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const min = String(now.getMinutes()).padStart(2, '0');
+                    const e = (this.config.evento || 'PhotoMatic').replace(/\s+/g, '_');
+                    const s = (this.config.serie || 'Gala').replace(/\s+/g, '_');
+                    return `${e}_${s}_${yy}${mm}${dd}${hh}${min}.png`;
+                },
+
+                async cambiarCamara() {
+                    this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
+                    await this.iniciarCamara();
+                    this.mostrarToast(`🔄 Cámara ${this.facingMode === 'user' ? 'Frontal' : 'Trasera'}`);
+                },
+
+                async iniciarCamara() {
+                    if (this.stream) {
+                        this.stream.getTracks().forEach(track => track.stop());
+                    }
+                    try {
+                        this.stream = await navigator.mediaDevices.getUserMedia({
+                            video: { 
+                                facingMode: this.facingMode, 
+                                width: { ideal: 1280 }, 
+                                height: { ideal: 720 } 
+                            },
+                            audio: false
+                        });
+                        const v = document.getElementById('videoCam');
+                        v.srcObject = this.stream;
+                        await v.play();
+                        this.estado = 'listo';
+                    } catch (err) {
+                        console.error('Error cámara:', err);
+                        this.estado = 'error';
+                    }
+                },
+
+                async iniciarRafaga() {
+                    if (this.estado === 'capturando' || this.estado === 'cuenta-regresiva') return;
+                    this.fotosCapturadas = [];
+                    await this.mantenerPantalla();
+                    this.tomarSiguiente();
+                },
+
+                tomarSiguiente() {
+                    const total = this.config.tomas;
+                    if (this.fotosCapturadas.length >= total) {
+                        this.finalizarRafaga();
+                        return;
+                    }
+
+                    if (this.config.regresiva && this.config.intervalo >= 3) {
+                        this.estado = 'cuenta-regresiva';
+                        this.numeroRegresiva = 3;
+                        this.beep(600, 0.1);
+                        this.timerRegresiva = setInterval(() => {
+                            this.numeroRegresiva--;
+                            if (this.numeroRegresiva > 0) {
+                                this.beep(600, 0.1);
+                            } else {
+                                clearInterval(this.timerRegresiva);
+                                this.beep(1200, 0.2);
+                                this.ejecutarToma();
+                            }
+                        }, 1000);
+                    } else {
+                        this.ejecutarToma();
+                    }
+                },
+
+                ejecutarToma() {
+                    this.estado = 'capturando';
+                    this.capturarFrame();
+                    this.dispararFlash();
+                    this.beepFlash();
+
+                    const restantes = this.config.tomas - this.fotosCapturadas.length;
+                    if (restantes > 0) {
+                        this.timerIntervalo = setTimeout(() => this.tomarSiguiente(), this.config.intervalo * 1000);
+                    } else {
+                        this.finalizarRafaga();
+                    }
+                },
+
+                capturarFrame() {
+                    const video = document.getElementById('videoCam');
+                    const c = document.createElement('canvas');
+                    c.width = video.videoWidth || 1280;
+                    c.height = video.videoHeight || 720;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(video, 0, 0, c.width, c.height);
+                    this.fotosCapturadas.push(c.toDataURL('image/jpeg', 0.92));
+                },
+
+                finalizarRafaga() {
+                    clearTimeout(this.timerIntervalo);
+                    clearInterval(this.timerRegresiva);
+                    this.liberaPantalla();
+                    this.componerPlantilla();
+                },
+
+                detenerRafaga() {
+                    clearTimeout(this.timerIntervalo);
+                    clearInterval(this.timerRegresiva);
+                    this.liberaPantalla();
+                    if (this.fotosCapturadas.length >= 3) {
+                        this.componerPlantilla();
+                    } else {
+                        this.estado = 'listo';
+                        this.mostrarToast('⚠️ Necesitas al menos 3 tomas');
+                    }
+                },
+
+                dispararFlash() {
+                    if (!this.config.flash) return;
+                    const ov = document.getElementById('flashOverlay');
+                    ov.classList.add('activo');
+                    setTimeout(() => ov.classList.remove('activo'), 120);
+                },
+
+                beep(freq, dur) {
+                    try {
+                        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                        const osc = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        osc.connect(g); g.connect(ctx.destination);
+                        osc.frequency.value = freq;
+                        osc.type = 'sine';
+                        g.gain.setValueAtTime(0.25, ctx.currentTime);
+                        g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + dur);
+                        osc.start(); osc.stop(ctx.currentTime + dur);
+                    } catch(e){}
+                },
+
+                beepFlash() {
+                    try {
+                        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                        const dur = 0.15;
+                        const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+                        const data = buf.getChannelData(0);
+                        for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * (1 - i/data.length);
+                        const src = ctx.createBufferSource(); src.buffer = buf;
+                        const g = ctx.createGain(); g.gain.value = 0.3;
+                        src.connect(g); g.connect(ctx.destination); src.start();
+                    } catch(e){}
+                },
+
+                async mantenerPantalla() {
+                    try { if ('wakeLock' in navigator) this.wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+                },
+                liberaPantalla() { try { this.wakeLock && this.wakeLock.release(); } catch(e){} },
+
+                async componerPlantilla() {
+                    const canvas = document.getElementById('canvasResultado');
+                    const ctx = canvas.getContext('2d');
+
+                    const rollos = Math.max(1, Math.ceil(this.fotosCapturadas.length / 3));
+                    const escala = this.config.escala;
+
+                    let plantillaImg;
+                    try {
+                        plantillaImg = await this.cargarImagen(this.config.plantilla);
+                    } catch (e) {
+                        console.warn('Plantilla no encontrada:', this.config.plantilla);
+                        plantillaImg = this.generarPlaceholder(BASE_W, BASE_H);
+                    }
+
+                    const pw = plantillaImg.naturalWidth || BASE_W;
+                    const ph = plantillaImg.naturalHeight || BASE_H;
+
+                    canvas.width = Math.round(pw * escala);
+                    canvas.height = Math.round(ph * rollos * escala);
+
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    for (let r = 0; r < rollos; r++) {
+                        ctx.drawImage(plantillaImg, 0, r * ph * escala, pw * escala, ph * escala);
+                    }
+
+                    const promesas = this.fotosCapturadas.map((dataURL, i) => {
+                        const rollo = Math.floor(i / 3);
+                        const slot = i % 3;
+                        const h = HUECOS_BASE[slot];
+                        return this.cargarImagen(dataURL).then(img => {
+                            const boxX = h.x * pw * escala;
+                            const boxY = (rollo * ph + h.y * ph) * escala;
+                            const boxW = h.w * pw * escala;
+                            const boxH = h.h * ph * escala;
+                            const radius = 24 * escala;
+                            this.dibujarCover(ctx, img, boxX, boxY, boxW, boxH, radius);
+                        });
+                    });
+
+                    await Promise.all(promesas);
+
+                    this.estado = 'resultado';
+                    this.descargarResultado();
+                },
+
+                dibujarCover(ctx, img, x, y, w, h, radius = 20) {
+                    const ratioImg = img.width / img.height;
+                    const ratioBox = w / h;
+                    let sw, sh, sx, sy;
+                    if (ratioImg > ratioBox) {
+                        sh = img.height; sw = sh * ratioBox; sx = (img.width - sw) / 2; sy = 0;
+                    } else {
+                        sw = img.width; sh = sw / ratioBox; sx = 0; sy = (img.height - sh) / 2;
+                    }
+                    ctx.save();
+                    ctx.beginPath();
+                    if (ctx.roundRect) {
+                        ctx.roundRect(x, y, w, h, radius);
+                    } else {
+                        ctx.rect(x, y, w, h);
+                    }
+                    ctx.clip();
+                    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+                    ctx.restore();
+                },
+
+                cargarImagen(src) {
+                    return new Promise((res, rej) => {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => res(img);
+                        img.onerror = rej;
+                        img.src = src;
+                    });
+                },
+
+                generarPlaceholder(w, h) {
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#0A0A0A'; ctx.fillRect(0,0,w,h);
+                    ctx.fillStyle = '#222';
+                    for (let y = 20; y < h; y += 60) {
+                        ctx.fillRect(10, y, 20, 30); ctx.fillRect(w-30, y, 20, 30);
+                    }
+                    ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 4; ctx.fillStyle = '#1a1a1a';
+                    HUECOS_BASE.forEach(hueco => {
+                        const x = hueco.x*w, y = hueco.y*h, ww = hueco.w*w, hh = hueco.h*h;
+                        ctx.fillRect(x,y,ww,hh); ctx.strokeRect(x,y,ww,hh);
+                    });
+                    ctx.fillStyle = '#FFD700'; ctx.font = 'bold 36px serif';
+                    ctx.textAlign = 'center'; ctx.fillText('PHOTOMATIC', w/2, 70);
+                    const img = new Image(); img.src = c.toDataURL();
+                    return img;
+                },
+
+                descargarResultado() {
+                    const canvas = document.getElementById('canvasResultado');
+                    canvas.toBlob((blob) => {
+                        if (!blob) return;
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = this.nombreArchivo();
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 2000);
+                        this.mostrarToast('✅ Rollo guardado en Descargas');
+                    }, 'image/png');
+                },
+
+                nuevaSesion() {
+                    this.fotosCapturadas = [];
+                    this.estado = 'listo';
+                },
+
+                mostrarToast(msg) {
+                    this.toastMsg = msg;
+                    setTimeout(() => this.toastMsg = '', 2800);
+                },
+
+                registrarSW() {
+                    if ('serviceWorker' in navigator) {
+                        navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW no registrado', e));
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
