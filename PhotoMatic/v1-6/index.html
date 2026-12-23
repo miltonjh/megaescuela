@@ -54,7 +54,6 @@
             border-bottom: 2px solid #FFD700;
         }
 
-        /* ✅ Botones circulares más pequeños (40px) */
         .btn-circle {
             width: 40px;
             height: 40px;
@@ -182,19 +181,23 @@
             100% { transform: scale(1); opacity: 0.9; }
         }
 
-        /* ✅ Flash overlay con z-index más alto */
+        /* ✅ FLASH CORREGIDO: transición instantánea al aparecer, rápida al desaparecer */
         #flashOverlay {
             position: fixed;
             inset: 0;
-            background: #fff;
+            background: #ffffff;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.1s ease-out;
-            z-index: 100;
+            z-index: 9999;
+            display: block;
         }
         #flashOverlay.activo {
             opacity: 1;
-            transition: opacity 0.01s;
+            transition: none; /* Aparece instantáneamente */
+        }
+        #flashOverlay.apagando {
+            opacity: 0;
+            transition: opacity 0.25s ease-out; /* Desaparece suavemente */
         }
 
         .modal-fondo {
@@ -261,7 +264,7 @@
 
 <body x-data="app()" x-init="init()">
 
-    <!-- ✅ Flash Overlay con z-index alto -->
+    <!-- ✅ Flash Overlay con z-index máximo -->
     <div id="flashOverlay"></div>
 
     <!-- HEADER -->
@@ -277,7 +280,6 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <!-- ✅ Botón cambiar cámara con ícono SVG profesional -->
             <button @click="cambiarCamara()" class="btn-circle" title="Cambiar cámara">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2z"/>
@@ -285,7 +287,6 @@
                     <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2" opacity="0.5"/>
                 </svg>
             </button>
-            <!-- ✅ Botón configuración con ícono SVG profesional -->
             <button @click="abrirConfig()" class="btn-circle" title="Configuración">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"/>
@@ -379,7 +380,7 @@
         </div>
     </main>
 
-    <!-- ✅ FOOTER CON BARRA NEGRA Y VERSIÓN -->
+    <!-- FOOTER HTML -->
     <div class="bg-black py-3 text-center border-t-2 border-dorado">
         <span class="font-display font-bold text-dorado text-lg">PhotoMatic V1.6</span>
     </div>
@@ -512,15 +513,15 @@
                 .join(' ');
         }
 
-        // ✅ AJUSTE 1: Imágenes más juntas, última al final, más espacio superior
         const HUECOS_BASE = [
-            { x: 0.14, y: 0.18, w: 0.72, h: 0.24 },  // Foto 1 (más espacio arriba)
-            { x: 0.14, y: 0.43, w: 0.72, h: 0.24 },  // Foto 2 (margen 0.01)
-            { x: 0.14, y: 0.68, w: 0.72, h: 0.24 }   // Foto 3 (al final, margen 0.08 abajo)
+            { x: 0.14, y: 0.18, w: 0.72, h: 0.24 },
+            { x: 0.14, y: 0.43, w: 0.72, h: 0.24 },
+            { x: 0.14, y: 0.68, w: 0.72, h: 0.24 }
         ];
 
         const BASE_W = 591;
         const BASE_H = 1594;
+        const FRANJA_ALTO_BASE = 80; // Altura de la franja negra en px (base)
 
         function app() {
             return {
@@ -716,14 +717,29 @@
                     }
                 },
 
-                // ✅ AJUSTE 3: Flash mejorado con duración más larga
+                // ✅ FLASH CORREGIDO: duración más larga y transiciones correctas
                 dispararFlash() {
-                    if (!this.config.flash) return;
+                    if (!this.config.flash) {
+                        console.log('Flash desactivado en configuración');
+                        return;
+                    }
                     const ov = document.getElementById('flashOverlay');
+                    if (!ov) {
+                        console.error('No se encontró el elemento flashOverlay');
+                        return;
+                    }
+                    console.log('📸 Disparando flash...');
+                    
+                    // Quitar clase de apagado si existe
+                    ov.classList.remove('apagando');
+                    // Agregar clase activo (aparece instantáneamente)
                     ov.classList.add('activo');
+                    
+                    // Después de 300ms, comenzar a apagar suavemente
                     setTimeout(() => {
                         ov.classList.remove('activo');
-                    }, 200);
+                        ov.classList.add('apagando');
+                    }, 300);
                 },
 
                 beep(freq, dur) {
@@ -776,16 +792,21 @@
                     const pw = plantillaImg.naturalWidth || BASE_W;
                     const ph = plantillaImg.naturalHeight || BASE_H;
 
+                    // ✅ Canvas incluye espacio para la franja negra inferior
+                    const franjaAlto = FRANJA_ALTO_BASE * escala;
                     canvas.width = Math.round(pw * escala);
-                    canvas.height = Math.round(ph * rollos * escala);
+                    canvas.height = Math.round((ph * rollos) * escala) + franjaAlto;
 
-                    ctx.fillStyle = '#000';
+                    // Fondo negro completo
+                    ctx.fillStyle = '#000000';
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+                    // Dibujar la(s) plantilla(s)
                     for (let r = 0; r < rollos; r++) {
                         ctx.drawImage(plantillaImg, 0, r * ph * escala, pw * escala, ph * escala);
                     }
 
+                    // Dibujar las fotos en sus huecos
                     const promesas = this.fotosCapturadas.map((dataURL, i) => {
                         const rollo = Math.floor(i / 3);
                         const slot = i % 3;
@@ -801,6 +822,29 @@
                     });
 
                     await Promise.all(promesas);
+
+                    // ✅ Dibujar franja negra inferior con borde dorado y nombre
+                    const franjaY = canvas.height - franjaAlto;
+                    
+                    // Franja negra
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(0, franjaY, canvas.width, franjaAlto);
+                    
+                    // Línea dorada superior de la franja
+                    ctx.strokeStyle = '#FFD700';
+                    ctx.lineWidth = Math.max(2, 3 * escala);
+                    ctx.beginPath();
+                    ctx.moveTo(0, franjaY);
+                    ctx.lineTo(canvas.width, franjaY);
+                    ctx.stroke();
+                    
+                    // Texto "PhotoMatic V1.6" centrado en dorado
+                    const fontSize = Math.round(36 * escala);
+                    ctx.fillStyle = '#FFD700';
+                    ctx.font = `900 ${fontSize}px 'Playfair Display', serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('PhotoMatic V1.6', canvas.width / 2, franjaY + franjaAlto / 2);
 
                     this.estado = 'resultado';
                     this.descargarResultado();
