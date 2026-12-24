@@ -181,7 +181,7 @@
             100% { transform: scale(1); opacity: 0.9; }
         }
 
-        /* ✅ FLASH: mecanismo de CLASE CSS (el que funcionaba en la versión anterior) */
+        /* ✅ FLASH CORREGIDO: exactamente como en la versión que funciona */
         #flashOverlay {
             position: fixed;
             inset: 0;
@@ -531,7 +531,7 @@
                 timerRegresiva: null,
                 wakeLock: null,
                 facingMode: 'user',
-                audioCtx: null, // ✅ ÚNICO AudioContext compartido
+                audioCtx: null,
 
                 config: {
                     orientacion: 'vertical',
@@ -551,13 +551,6 @@
                     this.registrarSW();
                 },
 
-                /* ============================================================
-                   ✅ SOLUCIÓN SONIDO: un solo AudioContext compartido.
-                   Se crea/desbloquea DENTRO del click del usuario (gesto),
-                   que es lo que Android Chrome exige. Así NUNCA se supera
-                   el límite de ~6 contextos de Chrome, por lo que suena
-                   SIEMPRE, incluso en la 3ª, 4ª... foto.
-                   ============================================================ */
                 async desbloquearAudio() {
                     try {
                         if (!this.audioCtx) {
@@ -617,7 +610,7 @@
 
                 abrirConfig() { 
                     this.mostrarConfig = true; 
-                    this.desbloquearAudio(); // gesto de usuario: desbloquea audio
+                    this.desbloquearAudio();
                 },
 
                 nombreArchivo() {
@@ -663,7 +656,7 @@
 
                 async iniciarRafaga() {
                     if (this.estado === 'capturando' || this.estado === 'cuenta-regresiva') return;
-                    await this.desbloquearAudio(); // ✅ clave: dentro del click
+                    await this.desbloquearAudio();
                     this.fotosCapturadas = [];
                     await this.mantenerPantalla();
                     this.tomarSiguiente();
@@ -738,11 +731,7 @@
                     }
                 },
 
-                /* ============================================================
-                   ✅ SOLUCIÓN FLASH: clase CSS .activo (el método que SÍ
-                   funcionaba). Se fuerza un reflow con offsetWidth para que
-                   el navegador pinte el blanco antes de apagarlo.
-                   ============================================================ */
+                // ✅ FLASH CORREGIDO: exactamente como en la versión que funciona
                 dispararFlash() {
                     if (!this.config.flash) return;
                     const ov = document.getElementById('flashOverlay');
@@ -750,11 +739,6 @@
                     setTimeout(() => ov.classList.remove('activo'), 120);
                 },
 
-                /* ============================================================
-                   ✅ BEEP / BEEP FLASH: usan SIEMPRE el audioCtx compartido.
-                   Nunca crean contextos nuevos => no se supera el límite de
-                   Chrome => suena en TODAS las tomas, incluida la última.
-                   ============================================================ */
                 beep(freq, dur) {
                     try {
                         if (!this.audioCtx) return;
