@@ -181,19 +181,19 @@
             100% { transform: scale(1); opacity: 0.9; }
         }
 
-        /* ✅ FLASH: mecanismo de CLASE CSS (el que funcionaba en la versión anterior) */
+        /* ✅ FLASH: EXACTAMENTE como en la versión vieja que funciona */
         #flashOverlay {
             position: fixed;
             inset: 0;
-            background: #ffffff;
+            background: #fff;
             opacity: 0;
             pointer-events: none;
-            z-index: 9999;
-            transition: opacity 0.15s ease-out;
+            transition: opacity .12s ease-out;
+            z-index: 60;
         }
         #flashOverlay.activo {
-            opacity: 1;
-            transition: opacity 0.01s linear; /* encendido instantáneo */
+            opacity: 0.92;
+            transition: opacity .02s;
         }
 
         .modal-fondo {
@@ -531,7 +531,7 @@
                 timerRegresiva: null,
                 wakeLock: null,
                 facingMode: 'user',
-                audioCtx: null, // ✅ ÚNICO AudioContext compartido
+                audioCtx: null,
 
                 config: {
                     orientacion: 'vertical',
@@ -551,13 +551,6 @@
                     this.registrarSW();
                 },
 
-                /* ============================================================
-                   ✅ SOLUCIÓN SONIDO: un solo AudioContext compartido.
-                   Se crea/desbloquea DENTRO del click del usuario (gesto),
-                   que es lo que Android Chrome exige. Así NUNCA se supera
-                   el límite de ~6 contextos de Chrome, por lo que suena
-                   SIEMPRE, incluso en la 3ª, 4ª... foto.
-                   ============================================================ */
                 async desbloquearAudio() {
                     try {
                         if (!this.audioCtx) {
@@ -617,7 +610,7 @@
 
                 abrirConfig() { 
                     this.mostrarConfig = true; 
-                    this.desbloquearAudio(); // gesto de usuario: desbloquea audio
+                    this.desbloquearAudio();
                 },
 
                 nombreArchivo() {
@@ -663,7 +656,7 @@
 
                 async iniciarRafaga() {
                     if (this.estado === 'capturando' || this.estado === 'cuenta-regresiva') return;
-                    await this.desbloquearAudio(); // ✅ clave: dentro del click
+                    await this.desbloquearAudio();
                     this.fotosCapturadas = [];
                     await this.mantenerPantalla();
                     this.tomarSiguiente();
@@ -738,26 +731,14 @@
                     }
                 },
 
-                /* ============================================================
-                   ✅ SOLUCIÓN FLASH: clase CSS .activo (el método que SÍ
-                   funcionaba). Se fuerza un reflow con offsetWidth para que
-                   el navegador pinte el blanco antes de apagarlo.
-                   ============================================================ */
+                // ✅ FLASH: EXACTAMENTE como en la versión vieja
                 dispararFlash() {
                     if (!this.config.flash) return;
                     const ov = document.getElementById('flashOverlay');
-                    if (!ov) return;
-                    ov.classList.remove('activo');
-                    void ov.offsetWidth; // fuerza reflow => repinta el blanco
                     ov.classList.add('activo');
-                    setTimeout(() => ov.classList.remove('activo'), 180);
+                    setTimeout(() => ov.classList.remove('activo'), 120);
                 },
 
-                /* ============================================================
-                   ✅ BEEP / BEEP FLASH: usan SIEMPRE el audioCtx compartido.
-                   Nunca crean contextos nuevos => no se supera el límite de
-                   Chrome => suena en TODAS las tomas, incluida la última.
-                   ============================================================ */
                 beep(freq, dur) {
                     try {
                         if (!this.audioCtx) return;
