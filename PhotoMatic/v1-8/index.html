@@ -455,7 +455,6 @@
                 </select>
             </div>
 
-            <!-- ✅ NUEVO: TORCH - indicador de soporte LED en vivo -->
             <label class="flex items-center justify-between bg-gray-900 rounded-lg p-3 border border-dorado/20">
                 <span class="text-sm text-white">
                     ⚡ Flash de cámara
@@ -527,7 +526,6 @@
                 facingMode: 'user',
                 audioCtx: null,
 
-                /* ✅ NUEVO: TORCH - estado del LED */
                 torchSupported: false,
                 torchActive: false,
 
@@ -548,7 +546,6 @@
                     await this.iniciarCamara();
                     this.registrarSW();
 
-                    /* ✅ NUEVO: TORCH - apagar LED si la app pasa a segundo plano */
                     document.addEventListener('visibilitychange', async () => {
                         if (document.hidden) {
                             await this.setHardwareTorch(false);
@@ -616,7 +613,6 @@
                 abrirConfig() {
                     this.mostrarConfig = true;
                     this.desbloquearAudio();
-                    /* ✅ NUEVO: TORCH - re-detectar soporte al abrir modal (cámara ya caliente) */
                     if (this.stream) {
                         const track = this.stream.getVideoTracks()[0];
                         try {
@@ -638,7 +634,6 @@
                     return `${e}_${s}_${yy}${mm}${dd}${hh}${min}.png`;
                 },
 
-                /* ✅ NUEVO: TORCH - encender/apagar LED real (patrón de la versión que funciona) */
                 async setHardwareTorch(enabled) {
                     if (!this.stream) return;
                     const track = this.stream.getVideoTracks()[0];
@@ -653,12 +648,54 @@
                             this.torchActive = Boolean(enabled);
                         }
                     } catch (e) {
-                        /* silencioso: si falla no debe romper la app */
+                        /* silencioso */
                     }
                 },
 
+                /**
+                 * ✅ NUEVO: Espera a que el <video> entregue N frames frescos.
+                 * Usa requestVideoFrameCallback (Chrome 83+) para saber cuándo
+                 * llega un frame nuevo del sensor. Fallback a doble rAF.
+                 * Con timeout de seguridad para no colgar la app.
+                 */
+                waitForFreshFrames(video, count = 1) {
+                    return new Promise((resolve) => {
+                        let remaining = count;
+                        const totalTimeout = setTimeout(resolve, 2000);
+                        const step = () => {
+                            if (remaining <= 0) {
+                                clearTimeout(totalTimeout);
+                                resolve();
+                                return;
+                            }
+                            remaining--;
+                            if ('requestVideoFrameCallback' in video) {
+                                video.requestVideoFrameCallback(() => {
+                                    if (remaining <= 0) {
+                                        clearTimeout(totalTimeout);
+                                        resolve();
+                                    } else {
+                                        step();
+                                    }
+                                });
+                            } else {
+                                requestAnimationFrame(() => {
+                                    requestAnimationFrame(() => {
+                                        if (remaining <= 0) {
+                                            clearTimeout(totalTimeout);
+                                            resolve();
+                                        } else {
+                                            step();
+                                        }
+                                    });
+                                });
+                            }
+                        };
+                        step();
+                    });
+                },
+
                 async cambiarCamara() {
-                    /* ✅ NUEVO: TORCH - apagar LED antes de cambiar cámara */
                     await this.setHardwareTorch(false);
                     this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
                     await this.iniciarCamara();
@@ -669,7 +706,6 @@
                     if (this.stream) {
                         this.stream.getTracks().forEach(track => track.stop());
                     }
-                    /* ✅ NUEVO: TORCH - resetear estado al iniciar cámara nueva */
                     this.torchActive = false;
                     this.torchSupported = false;
 
@@ -686,7 +722,6 @@
                         v.srcObject = this.stream;
                         await v.play();
 
-                        /* ✅ NUEVO: TORCH - detectar soporte LED para el indicador UI */
                         const track = this.stream.getVideoTracks()[0];
                         try {
                             const caps = track && track.getCapabilities ? track.getCapabilities() : null;
@@ -736,36 +771,46 @@
                     }
                 },
 
-                /* ✅ NUEVO: TORCH - ahora es async; enciende LED antes de capturar */
+                /* ✅ MODIFICADO: ahora espera 250ms + 3 frames frescos antes de capturar */
                 async ejecutarToma() {
                     this.estado = 'capturando';
-
                     let torchOn = false;
+                    const video = document.getElementById('videoCam');
+
                     try {
-                        /* 1) Encender LED real antes de capturar */
                         if (this.config.flash) {
+                            /* 1) Encender LED real */
                             await this.setHardwareTorch(true);
                             torchOn = true;
-                            /* 2) Dejar que la cámara ajuste exposición con el LED */
-                            await new Promise(r => setTimeout(r, 80));
+
+                            /* 2) Espera crítica: tiempo para que:
+                                  - el LED físico encienda completamente
+                                  - la auto-exposición empiece a ajustar
+                               Sin esta espera, el drawImage dibuja un frame del búfer antiguo (oscuro) */
+                            await new Promise(r => setTimeout(r, 250));
+
+                            /* 3) Esperar al menos 3 frames frescos del <video> para
+                                  garantizar que el frame dibujado fue capturado
+                                  con el LED ya encendido y expuesto correctamente */
+                            await this.waitForFreshFrames(video, 3);
                         }
 
-                        /* 3) Capturar frame (ya iluminado) */
+                        /* 4) Capturar el frame (ya iluminado por LED) */
                         this.capturarFrame();
                     } catch (e) {
                         console.error('Error en toma:', e);
                     } finally {
-                        /* 4) Feedback visual + sonido */
+                        /* 5) Feedback visual + sonido */
                         this.dispararFlash();
                         this.beepFlash();
 
-                        /* 5) Apagar LED después de captura */
+                        /* 6) Apagar LED después de la captura */
                         if (torchOn) {
                             setTimeout(() => this.setHardwareTorch(false), 250);
                         }
                     }
 
-                    /* 6) Siguiente toma o finalizar */
+                    /* 7) Siguiente toma o finalizar */
                     const restantes = this.config.tomas - this.fotosCapturadas.length;
                     if (restantes > 0) {
                         this.timerIntervalo = setTimeout(() => this.tomarSiguiente(), this.config.intervalo * 1000);
@@ -788,7 +833,6 @@
                     clearTimeout(this.timerIntervalo);
                     clearInterval(this.timerRegresiva);
                     this.liberaPantalla();
-                    /* ✅ NUEVO: TORCH - seguridad: apagar LED al finalizar */
                     await this.setHardwareTorch(false);
                     this.componerPlantilla();
                 },
@@ -797,7 +841,6 @@
                     clearTimeout(this.timerIntervalo);
                     clearInterval(this.timerRegresiva);
                     this.liberaPantalla();
-                    /* ✅ NUEVO: TORCH - seguridad: apagar LED al detener */
                     await this.setHardwareTorch(false);
                     if (this.fotosCapturadas.length >= 3) {
                         this.componerPlantilla();
@@ -807,7 +850,6 @@
                     }
                 },
 
-                /* Overlay blanco (feedback visual) - se mantiene igual */
                 dispararFlash() {
                     if (!this.config.flash) return;
                     const ov = document.getElementById('flashOverlay');
