@@ -26,9 +26,9 @@ export function formatearNombrePlantilla(archivo) {
 }
 
 export const HUECOS_BASE = [
-    { x: 0.14, y: 0.23, w: 0.72, h: 0.24 },
-    { x: 0.14, y: 0.48, w: 0.72, h: 0.24 },
-    { x: 0.14, y: 0.73, w: 0.72, h: 0.24 }
+    { x: 0.14, y: 0.20, w: 0.72, h: 0.24 },
+    { x: 0.14, y: 0.45, w: 0.72, h: 0.24 },
+    { x: 0.14, y: 0.70, w: 0.72, h: 0.24 }
 ];
 
 export const BASE_W = 591;
