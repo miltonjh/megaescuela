@@ -1,0 +1,10 @@
+<section x-show="estado === 'error'" class="text-center py-16 space-y-4 w-full">
+    <div class="text-6xl">📸🚫</div>
+    <h2 class="font-display text-2xl text-red-500">Acceso a Cámara Requerido</h2>
+    <p class="text-sm text-gray-400 max-w-xs mx-auto">
+        PhotoMatic necesita permiso de cámara para capturar tus fotos.
+    </p>
+    <button @click="iniciarCamara()" class="btn-capturar text-base">
+        Reintentar Permiso
+    </button>
+</section>

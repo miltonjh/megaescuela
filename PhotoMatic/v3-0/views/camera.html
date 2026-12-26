@@ -1,0 +1,32 @@
+<section x-show="estado === 'listo' || estado === 'capturando' || estado === 'cuenta-regresiva'" class="w-full">
+    <div class="visor-camara">
+        <video id="videoCam" autoplay playsinline muted></video>
+
+        <div class="corner-bracket corner-tl"></div>
+        <div class="corner-bracket corner-tr"></div>
+        <div class="corner-bracket corner-bl"></div>
+        <div class="corner-bracket corner-br"></div>
+
+        <div x-show="estado === 'cuenta-regresiva'"
+             class="absolute inset-0 flex flex-col items-center justify-center bg-black/70 z-10">
+            <div class="cuenta-regresiva" x-text="numeroRegresiva"></div>
+            <p class="text-dorado text-sm mt-2 font-semibold tracking-widest">Siguiente toma en...</p>
+        </div>
+
+        <div x-show="estado === 'capturando'"
+             class="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-black/80 text-dorado px-4 py-2 rounded-full text-sm font-bold border border-dorado">
+            📸 Toma <span x-text="fotosCapturadas.length + 1"></span> de <span x-text="config.tomas"></span>
+        </div>
+    </div>
+
+    <div class="w-full max-w-md mt-6 mx-auto">
+        <button x-show="estado === 'listo'" @click="iniciarRafaga()" class="btn-capturar w-full">
+            <span class="text-2xl">📸</span>
+            <span>CAPTURAR RÁFAGA</span>
+        </button>
+        <button x-show="estado === 'capturando' || estado === 'cuenta-regresiva'" @click="detenerRafaga()"
+                class="w-full bg-red-600 text-white rounded-full py-4 font-bold text-lg shadow-lg">
+            🛑 Detener Ráfaga
+        </button>
+    </div>
+</section>

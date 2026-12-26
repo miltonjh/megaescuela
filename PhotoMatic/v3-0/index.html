@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8B0000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="PhotoMatic - Ráfagas de fotos estilo alfombra roja para eventos. Por @sistemasnodo">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <title>PhotoMatic - Alfombra Roja | @sistemasnodo</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="./css/main.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        rojoOscuro: '#6B0000',
+                        rojoCarmesi: '#8B0000',
+                        dorado: '#FFD700',
+                        doradoOscuro: '#D4AF37',
+                        negroProfundo: '#0A0A0A',
+                    },
+                    fontFamily: {
+                        display: ['Playfair Display', 'serif'],
+                        body: ['Montserrat', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "alpinejs": "https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/module.esm.js"
+        }
+    }
+    </script>
+</head>
+
+<body x-data="app" x-init="init()" class="h-dvh w-screen overflow-hidden">
+
+    <div id="flashOverlay"></div>
+
+    <header class="header-rojo px-4 py-3 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl">🎬</span>
+            <div>
+                <h1 class="font-display font-black text-2xl text-dorado tracking-wide">PHOTOMATIC</h1>
+                <div class="indicador-listo">
+                    <div class="punto-verde"></div>
+                    <span x-text="estado === 'listo' ? 'LISTO' : estado === 'capturando' ? 'CAPTURANDO...' : estado === 'cuenta-regresiva' ? 'PREPARANDO...' : estado === 'resultado' ? 'COMPLETADO' : 'INICIANDO...'"></span>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button @click="cambiarCamara()" class="btn-circle" title="Cambiar cámara">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2" opacity="0.5"/>
+                </svg>
+            </button>
+            <button @click="abrirConfig()" class="btn-circle" title="Configuración">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="info-bar" x-show="estado !== 'resultado'">
+        <div class="badge">
+            <span>✨</span>
+            <span x-text="nombrePlantillaActual()"></span>
+        </div>
+        <div class="badge">
+            <span>🎬</span>
+            <span x-text="config.tomas"></span>
+            <span class="text-sm text-gray-400" x-text="`(${Math.ceil(config.tomas/3)} rollo${config.tomas > 3 ? 's' : ''})`"></span>
+        </div>
+        <div class="badge">
+            <span>⏱️</span>
+            <span x-text="config.intervalo + 's'"></span>
+        </div>
+    </div>
+
+    <main id="view-container" class="flex-1 flex flex-col items-center px-4 pb-6 overflow-y-auto"></main>
+
+    <div class="bg-black py-3 text-center border-t-2 border-dorado shrink-0">
+        <span class="font-display font-bold text-dorado text-lg">PhotoMatic V1.6</span>
+    </div>
+
+    <div x-show="toastMsg" x-cloak x-transition class="toast" x-text="toastMsg"></div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<section x-show="estado === 'resultado'" class="w-full space-y-4">
+    <h2 class="font-display text-center text-dorado text-xl">✨ Tu Rollo de Alfombra Roja ✨</h2>
+    <div class="resultado-container">
+        <canvas id="canvasResultado"></canvas>
+    </div>
+    <div class="flex gap-3">
+        <button @click="descargarResultado()" class="btn-accion btn-descargar flex-1">
+            ⬇️ Descargar de Nuevo
+        </button>
+        <button @click="nuevaSesion()" class="btn-accion btn-nueva flex-1">
+            🎬 Nueva Sesión
+        </button>
+    </div>
+</section>
