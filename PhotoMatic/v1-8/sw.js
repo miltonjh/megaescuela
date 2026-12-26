@@ -1,4 +1,4 @@
-const CACHE_NAME = 'photomatic-sistemasnodo-v12';
+const CACHE_NAME = 'photomatic-sistemasnodo-v13';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -32,9 +32,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
   const url = new URL(event.request.url);
 
-  // ✅ Directorio 'templates/' en plural
   const esPlantilla = url.pathname.includes('/templates/');
   const esDinamico =
     url.pathname.endsWith('/') ||
