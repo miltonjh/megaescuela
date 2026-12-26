@@ -131,23 +131,24 @@ export function app() {
         /* ---------- CÁMARA ---------- */
         // En js/state.js
 
+       // En js/state.js
+
 async cambiarCamara() {
     // 1. Detener la cámara actual y esperar para liberar el hardware
     await this.apagarTorch();
     if (this.stream) {
         this.stream.getTracks().forEach(track => track.stop());
-        // Pausa crítica para que el hardware de la cámara se libere por completo
         await new Promise(resolve => setTimeout(resolve, 100));
     }
 
     // 2. Alternar el modo de cámara
     this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
 
-    // 3. Usar la sintaxis compatible 'ideal' en lugar de string simple
+    // 3. Usar la sintaxis 'exact' para forzar la cámara deseada
     const constraints = {
         audio: false,
         video: {
-            facingMode: { ideal: this.facingMode },
+            facingMode: { exact: this.facingMode },
             width: { ideal: 1280 },
             height: { ideal: 720 }
         }
@@ -157,13 +158,13 @@ async cambiarCamara() {
         // 4. Intentar obtener el nuevo stream
         this.stream = await navigator.mediaDevices.getUserMedia(constraints);
         
-        // 5. Verificar que la cámara obtenida es la correcta (fallback)
+        // 5. Verificar que la cámara obtenida es la correcta
         const videoTrack = this.stream.getVideoTracks()[0];
         const settings = videoTrack.getSettings();
         
-        if (settings.facingMode !== this.facingMode) {
-            console.warn(`Se esperaba ${this.facingMode} pero se obtuvo ${settings.facingMode}. Buscando por deviceId...`);
-            // Si no es la cámara correcta, intentar forzar por deviceId
+        if (settings.facingMode && settings.facingMode !== this.facingMode) {
+            console.warn(`Se esperaba ${this.facingMode} pero se obtuvo ${settings.facingMode}.`);
+            // No es la cámara correcta, intentar forzar por deviceId
             await this.forzarCamaraPorDeviceId(this.facingMode);
         } else {
             // La cámara es la correcta, actualizar el video
@@ -180,26 +181,44 @@ async cambiarCamara() {
 
     } catch (err) {
         console.error('Error al cambiar de cámara:', err);
-        // 6. Manejo de errores específicos de permisos
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-            this.mostrarToast('❌ Permiso de cámara denegado. Revisa la configuración de tu navegador.', 5000);
-        } else {
-            this.mostrarToast('❌ No se pudo acceder a la cámara seleccionada.', 4000);
+        
+        // 6. Manejo de errores específicos
+        if (err.name === 'OverconstrainedError') {
+            // El navegador no pudo cumplir la restricción 'exact'.
+            // Esto a menudo ocurre porque el permiso para esa cámara no se ha otorgado aún.
+            // Forzamos un diálogo de permiso genérico pidiendo cualquier cámara.
+            try {
+                await navigator.mediaDevices.getUserMedia({ video: true });
+                // Una vez obtenido el permiso, reintentamos el cambio de cámara.
+                await this.cambiarCamara();
+                return;
+            } catch (permErr) {
+                console.error('Fallo al solicitar permiso genérico:', permErr);
+            }
         }
         
-        // Opcional: intentar volver a la cámara que funcionaba
+        // Mensaje de error para el usuario
+        this.mostrarToast('❌ No se pudo acceder a la cámara seleccionada. Revisa los permisos.', 5000);
+        
+        // Intentar volver a la cámara que funcionaba
         this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
-        await this.iniciarCamara(); // Reintentar con la cámara anterior
+        await this.iniciarCamara();
     }
 },
 
-// Nueva función de apoyo para forzar la cámara por su ID de dispositivo
+// Función de respaldo para forzar la cámara por su ID de dispositivo
 async forzarCamaraPorDeviceId(facingModeDeseado) {
     try {
+        // Primero, asegurarse de que tenemos permiso para enumerar dispositivos.
+        // Una forma de hacerlo es solicitar un stream genérico si aún no tenemos uno.
+        if (!this.stream) {
+            await navigator.mediaDevices.getUserMedia({ video: true });
+        }
+        
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoDevices = devices.filter(d => d.kind === 'videoinput');
         
-        // Buscar el dispositivo que coincida con la etiqueta (label) deseada
+        // Buscar el dispositivo que coincida con la etiqueta deseada
         const targetDevice = videoDevices.find(device => {
             const label = device.label.toLowerCase();
             if (facingModeDeseado === 'user') {
@@ -231,7 +250,7 @@ async forzarCamaraPorDeviceId(facingModeDeseado) {
         }
     } catch (err) {
         console.error('Error en el fallback por deviceId:', err);
-        throw err; // Propagar el error para que lo maneje la función principal
+        throw err;
     }
 },
 
