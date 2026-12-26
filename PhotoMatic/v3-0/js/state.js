@@ -129,12 +129,111 @@ export function app() {
         },
 
         /* ---------- CÁMARA ---------- */
-        async cambiarCamara() {
-            await this.apagarTorch();
-            this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
-            await this.iniciarCamara();
-            this.mostrarToast(`🔄 Cámara ${this.facingMode === 'user' ? 'Frontal' : 'Trasera'}`);
-        },
+        // En js/state.js
+
+async cambiarCamara() {
+    // 1. Detener la cámara actual y esperar para liberar el hardware
+    await this.apagarTorch();
+    if (this.stream) {
+        this.stream.getTracks().forEach(track => track.stop());
+        // Pausa crítica para que el hardware de la cámara se libere por completo
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    // 2. Alternar el modo de cámara
+    this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
+
+    // 3. Usar la sintaxis compatible 'ideal' en lugar de string simple
+    const constraints = {
+        audio: false,
+        video: {
+            facingMode: { ideal: this.facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+        }
+    };
+
+    try {
+        // 4. Intentar obtener el nuevo stream
+        this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+        
+        // 5. Verificar que la cámara obtenida es la correcta (fallback)
+        const videoTrack = this.stream.getVideoTracks()[0];
+        const settings = videoTrack.getSettings();
+        
+        if (settings.facingMode !== this.facingMode) {
+            console.warn(`Se esperaba ${this.facingMode} pero se obtuvo ${settings.facingMode}. Buscando por deviceId...`);
+            // Si no es la cámara correcta, intentar forzar por deviceId
+            await this.forzarCamaraPorDeviceId(this.facingMode);
+        } else {
+            // La cámara es la correcta, actualizar el video
+            const v = document.getElementById('videoCam');
+            if (v) {
+                v.srcObject = this.stream;
+                await v.play();
+            }
+        }
+        
+        this.torchSupported = isTorchSupported(this.stream);
+        this.estado = 'listo';
+        this.mostrarToast(`🔄 Cámara ${this.facingMode === 'user' ? 'Frontal' : 'Trasera'}`);
+
+    } catch (err) {
+        console.error('Error al cambiar de cámara:', err);
+        // 6. Manejo de errores específicos de permisos
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+            this.mostrarToast('❌ Permiso de cámara denegado. Revisa la configuración de tu navegador.', 5000);
+        } else {
+            this.mostrarToast('❌ No se pudo acceder a la cámara seleccionada.', 4000);
+        }
+        
+        // Opcional: intentar volver a la cámara que funcionaba
+        this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
+        await this.iniciarCamara(); // Reintentar con la cámara anterior
+    }
+},
+
+// Nueva función de apoyo para forzar la cámara por su ID de dispositivo
+async forzarCamaraPorDeviceId(facingModeDeseado) {
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
+        
+        // Buscar el dispositivo que coincida con la etiqueta (label) deseada
+        const targetDevice = videoDevices.find(device => {
+            const label = device.label.toLowerCase();
+            if (facingModeDeseado === 'user') {
+                return label.includes('front') || label.includes('前置');
+            } else {
+                return label.includes('back') || label.includes('后置') || label.includes('rear');
+            }
+        });
+
+        if (!targetDevice) {
+            throw new Error('No se encontró el dispositivo de cámara deseado.');
+        }
+
+        // Detener el stream incorrecto antes de pedir el correcto
+        if (this.stream) {
+            this.stream.getTracks().forEach(track => track.stop());
+        }
+
+        // Solicitar la cámara por su ID exacto
+        this.stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { deviceId: { exact: targetDevice.deviceId } }
+        });
+
+        const v = document.getElementById('videoCam');
+        if (v) {
+            v.srcObject = this.stream;
+            await v.play();
+        }
+    } catch (err) {
+        console.error('Error en el fallback por deviceId:', err);
+        throw err; // Propagar el error para que lo maneje la función principal
+    }
+},
 
         async iniciarCamara() {
             if (this.stream) {
